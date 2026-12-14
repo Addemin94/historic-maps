@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["crates/common", "crates/engine", "crates/server", "crates/stitch", "crates/stitch-match", "crates/stitch-qa", "crates/stitch-solve", "crates/stitch-render", "crates/web", "xtask"]
+default-members = ["crates/common", "crates/engine", "crates/server", "crates/stitch", "crates/stitch-match", "crates/stitch-qa", "crates/stitch-solve", "crates/stitch-render"]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.90"
+
+[workspace.dependencies]
+common = { path = "crates/common" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

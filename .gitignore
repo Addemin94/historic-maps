@@ -1,0 +1,7 @@
+/target
+/cache
+/crates/web/dist
+.env
+/site
+.wrangler
+node_modules

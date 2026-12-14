@@ -1,0 +1,551 @@
+//! Owns the MapLibre map: base layers, footprint outlines and the photo image layers.
+
+use crate::maplibre::{LngLatBounds, Map, NavigationControl, ScaleControl, js};
+use common::{Fit, Photo, Placement, sweref};
+use serde_json::{Value, json};
+use crate::sharpen::{Grid, Sharpener};
+use wasm_bindgen::JsCast;
+use std::cell::Cell;
+use std::{cell::RefCell, collections::HashMap};
+
+/// Photos are drawn as images only above this zoom (and only the nearest ones),
+/// otherwise only outlines are shown.
+const MIN_IMAGE_ZOOM: f64 = 10.5;
+const MAX_IMAGES: usize = 60;
+
+const OUTLINES: &str = "fp-line";
+const MOSAIC: &str = "mosaic";
+const STITCHED: &str = "stitched";
+
+/// A pre-rendered stitched area (served from `/api/stitched/<area>/...`).
+#[derive(Clone, Debug, PartialEq)]
+pub struct StitchedLayer {
+    /// Absolute tile URL template.
+    pub url: String,
+    /// west, south, east, north.
+    pub bounds: [f64; 4],
+    pub minzoom: u8,
+    pub maxzoom: u8,
+    pub attribution: Option<String>,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Basemap {
+    Osm,
+    Satellite,
+    /// Lantmäteriet's historical orthophotos, reference year 1960 (flown ~1955–65).
+    Ortho1960,
+    /// Reference year 1975.
+    Ortho1975,
+}
+
+impl Basemap {
+    pub const ALL: [Basemap; 4] = [Basemap::Osm, Basemap::Satellite, Basemap::Ortho1960, Basemap::Ortho1975];
+
+    /// Style layer id, also the value used in the UI.
+    pub fn key(self) -> &'static str {
+        match self {
+            Basemap::Osm => "osm",
+            Basemap::Satellite => "sat",
+            Basemap::Ortho1960 => "ortho60",
+            Basemap::Ortho1975 => "ortho75",
+        }
+    }
+
+    pub fn from_key(key: &str) -> Self {
+        Self::ALL.into_iter().find(|b| b.key() == key).unwrap_or(Basemap::Osm)
+    }
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Basemap::Osm => "OpenStreetMap",
+            Basemap::Satellite => "Satellite (today)",
+            Basemap::Ortho1960 => "Ortofoto 1960-tal",
+            Basemap::Ortho1975 => "Ortofoto 1975",
+        }
+    }
+
+    /// Needs the server's Lantmäteriet credentials.
+    pub fn is_ortho(self) -> bool {
+        matches!(self, Basemap::Ortho1960 | Basemap::Ortho1975)
+    }
+}
+
+/// Everything that decides how photos are drawn.
+pub struct Scene<'a> {
+    pub photos: &'a [Photo],
+    pub scale: f64,
+    pub rotations: &'a HashMap<String, f64>,
+    pub selected: Option<&'a str>,
+    pub opacity: f64,
+    pub solo: bool,
+    pub outlines: bool,
+    /// With the mosaic (live or stitched) on, only the selected photo is drawn on its own.
+    pub mosaic: bool,
+}
+
+impl Scene<'_> {
+    pub fn corners(&self, p: &Photo) -> [[f64; 2]; 4] {
+        // `rotation_deg` is already the final image rotation; only manual strip corrections add to it.
+        let rot = self.rotations.get(&p.strip).copied().unwrap_or(0.0);
+        Placement::new(p, self.scale, rot).corners_lonlat()
+    }
+}
+
+pub struct MapView {
+    pub map: Map,
+    /// Photo ids that currently have an image layer, bottom to top.
+    shown: RefCell<Vec<String>>,
+    sharpener: Option<Sharpener>,
+    /// Sharpening (enabled, radius in CSS px, amount), applied after every frame.
+    sharpen: Cell<(bool, f64, f64)>,
+    /// Lanczos upscaling of magnified photo tiles (user setting).
+    upscale: Cell<bool>,
+    /// Max zoom of the photo raster layers shown (mosaic, stitched), i.e. where magnification starts.
+    mosaic_maxzoom: Cell<Option<u8>>,
+    stitched_maxzoom: Cell<Option<u8>>,
+    /// Photo layers currently drawn nearest-neighbour (for the Lanczos pass).
+    nearest: Cell<bool>,
+    overlay_visible: Cell<bool>,
+    compare_box: Option<web_sys::HtmlElement>,
+    /// Basemap-only map shown right of the comparison divider.
+    compare: RefCell<Option<(String, Map)>>,
+}
+
+fn layer_id(photo_id: &str) -> String {
+    format!("img-{photo_id}")
+}
+
+/// `trim` gives the scan without paper margin and plate frame, which is what footprints describe.
+pub fn image_url(bild_id: &str, trim: bool) -> String {
+    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
+    // The version busts browser caches (images are served as immutable) when trimming changes.
+    let query = if trim { format!("?trim=true&v={}", common::TRIM_VERSION) } else { String::new() };
+    format!("{origin}/api/img/{}{query}", js_sys::encode_uri_component(bild_id))
+}
+
+/// Base layers shared by the main map and the comparison map.
+/// A pre-rendered tile set from the published site's `maps.json`.
+#[derive(Clone, Debug, PartialEq)]
+pub struct StaticTiles {
+    /// Absolute tile URL template.
+    pub url: String,
+    pub tile_size: u32,
+    pub bounds: [f64; 4],
+    pub minzoom: u8,
+    pub maxzoom: u8,
+    pub attribution: String,
+}
+
+thread_local! {
+    /// On the published site the historical orthophotos are static tiles (no server proxy).
+    static STATIC_ORTHO: RefCell<HashMap<&'static str, StaticTiles>> = Default::default();
+}
+
+/// Uses pre-rendered tiles for a historical basemap (`ortho60`/`ortho75`). Call before creating maps.
+pub fn set_static_ortho(basemap: Basemap, tiles: StaticTiles) {
+    STATIC_ORTHO.with(|s| s.borrow_mut().insert(basemap.key(), tiles));
+}
+
+fn base_style(basemap: Basemap) -> Value {
+    let vis = |b: Basemap| if b == basemap { "visible" } else { "none" };
+    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
+    let ortho = |b: Basemap, year: &str| match STATIC_ORTHO.with(|s| s.borrow().get(b.key()).cloned()) {
+        Some(t) => json!({
+            "type": "raster", "tiles": [t.url], "tileSize": t.tile_size,
+            "bounds": t.bounds, "minzoom": t.minzoom, "maxzoom": t.maxzoom, "attribution": t.attribution
+        }),
+        None => json!({
+            "type": "raster",
+            "tiles": [format!("{origin}/api/ortho/{year}/{{z}}/{{x}}/{{y}}.jpg")],
+            "tileSize": 512, "maxzoom": 19,
+            "attribution": "Historiska ortofoton © Lantmäteriet"
+        }),
+    };
+    json!({
+            "version": 8,
+            "sources": {
+                "osm": {
+                    "type": "raster",
+                    "tiles": ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+                    "tileSize": 256, "maxzoom": 19,
+                    "attribution": "© OpenStreetMap contributors"
+                },
+                "sat": {
+                    "type": "raster",
+                    "tiles": ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+                    // Esri has imagery to z18 here; z19 is a "Map data not yet available"
+                    // placeholder, so stretch z18 instead.
+                    "tileSize": 256, "maxzoom": 18,
+                    "attribution": "Imagery © Esri"
+                },
+                "ortho60": ortho(Basemap::Ortho1960, "60"),
+                "ortho75": ortho(Basemap::Ortho1975, "75"),
+                "dem": {
+                    "type": "raster-dem",
+                    "tiles": ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+                    "encoding": "terrarium", "tileSize": 256, "maxzoom": 14
+                }
+            },
+            "layers": [
+                { "id": "osm", "type": "raster", "source": "osm", "layout": { "visibility": vis(Basemap::Osm) } },
+                { "id": "sat", "type": "raster", "source": "sat", "layout": { "visibility": vis(Basemap::Satellite) } },
+                { "id": "ortho60", "type": "raster", "source": "ortho60", "layout": { "visibility": vis(Basemap::Ortho1960) } },
+                { "id": "ortho75", "type": "raster", "source": "ortho75", "layout": { "visibility": vis(Basemap::Ortho1975) } }
+            ]
+    })
+}
+
+impl MapView {
+    pub fn new(container: &str, center: [f64; 2], zoom: f64) -> Self {
+        let style = base_style(Basemap::Osm);
+        let map = Map::new(&js(&json!({
+            "container": container,
+            "style": style,
+            "center": center,
+            "zoom": zoom,
+            "maxPitch": 80,
+            // Keeps zoom/lat/lon in the URL (#z/lat/lon) so a view can be shared or reloaded.
+            "hash": true,
+            // The sharpening pass copies the canvas after each frame.
+            "preserveDrawingBuffer": true,
+            // Credits are drawn by the page, for both sides of the comparison.
+            "attributionControl": false
+        })));
+        map.add_control(&NavigationControl::new(&js(&json!({ "visualizePitch": true }))), "top-right");
+        map.add_control(&ScaleControl::new(&js(&json!({}))), "bottom-right");
+        let sharpener = Sharpener::new(&map.get_canvas())
+            .inspect_err(|e| web_sys::console::warn_2(&"sharpening unavailable:".into(), e))
+            .ok();
+        // Container for the side-by-side comparison map: above the photos, below the controls.
+        let compare_box = web_sys::window()
+            .and_then(|w| w.document())
+            .and_then(|d| d.create_element("div").ok())
+            .and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok());
+        if let (Some(el), Some(canvas_box)) = (&compare_box, map.get_canvas().parent_element()) {
+            el.set_class_name("compare-map");
+            let _ = canvas_box.after_with_node_1(el);
+        }
+        Self {
+            map,
+            shown: RefCell::new(Vec::new()),
+            sharpener,
+            sharpen: Cell::new((false, 1.0, 0.0)),
+            upscale: Cell::new(false),
+            mosaic_maxzoom: Cell::new(None),
+            stitched_maxzoom: Cell::new(None),
+            nearest: Cell::new(false),
+            overlay_visible: Cell::new(false),
+            compare_box,
+            compare: RefCell::new(None),
+        }
+    }
+
+    /// Shows today's imagery (`base`) right of `split` (0..1 of the width), the historic map left of it.
+    /// `base` (plus the `stitched` layer, if any) is shown right of the divider.
+    pub fn set_compare(&self, on: bool, base: Basemap, stitched: Option<&StitchedLayer>, split: f64) {
+        let Some(el) = &self.compare_box else { return };
+        let style = el.style();
+        let _ = style.set_property("display", if on { "block" } else { "none" });
+        let _ = style.set_property("clip-path", &format!("inset(0 0 0 {:.3}%)", split * 100.0));
+        if !on {
+            return;
+        }
+        // The comparison map is rebuilt whenever what it shows changes.
+        let key = format!("{}|{}", base.key(), stitched.map_or("", |s| s.url.as_str()));
+        let mut compare = self.compare.borrow_mut();
+        if compare.as_ref().is_some_and(|(k, _)| *k != key) {
+            if let Some((_, m)) = compare.take() {
+                m.remove();
+            }
+        }
+        match compare.as_ref() {
+            Some((_, m)) => m.resize(),
+            None => {
+                let mut style = base_style(base);
+                if let Some(s) = stitched {
+                    style["sources"][STITCHED] = json!({
+                        "type": "raster", "tiles": [s.url], "tileSize": 256,
+                        "bounds": s.bounds, "minzoom": s.minzoom, "maxzoom": s.maxzoom,
+                        "attribution": s.attribution.clone().unwrap_or_default()
+                    });
+                    if let Some(layers) = style["layers"].as_array_mut() {
+                        layers.push(json!({ "id": STITCHED, "type": "raster", "source": STITCHED, "paint": { "raster-fade-duration": 0 } }));
+                    }
+                }
+                let opts = js(&json!({ "style": style, "interactive": false, "attributionControl": false, "fadeDuration": 0 }));
+                let _ = js_sys::Reflect::set(&opts, &"container".into(), el);
+                *compare = Some((key, Map::new(&opts)));
+            }
+        }
+        drop(compare);
+        self.sync_compare();
+    }
+
+    /// Keeps the comparison map's camera on the main map's. Call on every move.
+    pub fn sync_compare(&self) {
+        if let Some((_, m)) = self.compare.borrow().as_ref() {
+            let c = self.map.get_center();
+            m.jump_to(&js(&json!({
+                "center": [c.lng(), c.lat()],
+                "zoom": self.map.get_zoom(),
+                "bearing": self.map.get_bearing(),
+                "pitch": self.map.get_pitch()
+            })));
+        }
+    }
+
+    pub fn set_upscale(&self, on: bool) {
+        self.upscale.set(on);
+        self.map.trigger_repaint();
+    }
+
+    /// The photo tiles' pixel grid on the canvas, when they're magnified enough for the
+    /// Lanczos pass to help and the map is north-up and flat (so the grid is axis-aligned).
+    fn photo_grid(&self) -> Option<Grid> {
+        let maxzoom = self.stitched_maxzoom.get().or(self.mosaic_maxzoom.get())? as f64;
+        if !self.upscale.get() || self.map.get_bearing().abs() > 0.01 || self.map.get_pitch() > 0.01 {
+            return None;
+        }
+        let z = self.map.get_zoom();
+        // MapLibre covers 256 px raster tiles with tiles of zoom round(z + 1).
+        let tile_z = (z + 1.0).round().min(maxzoom);
+        let cell = 2f64.powf(z + 1.0 - tile_z);
+        if cell < 1.25 {
+            return None;
+        }
+        let world = 512.0 * 2f64.powf(z);
+        let c = self.map.get_center();
+        let cx = (c.lng() + 180.0) / 360.0 * world;
+        let cy = (1.0 - c.lat().to_radians().tan().asinh() / std::f64::consts::PI) / 2.0 * world;
+        let canvas = self.map.get_canvas();
+        let (left, top) = (cx - canvas.client_width() as f64 / 2.0, cy - canvas.client_height() as f64 / 2.0);
+        Some(Grid { cell, offset: (-left.rem_euclid(cell), -top.rem_euclid(cell)) })
+    }
+
+    fn resampling(&self) -> &'static str {
+        if self.nearest.get() { "nearest" } else { "linear" }
+    }
+
+    pub fn set_sharpen(&self, on: bool, radius: f64, amount: f64) {
+        self.sharpen.set((on, radius, amount));
+        self.map.trigger_repaint();
+    }
+
+    /// Call after every map frame: runs the post-processing passes that are active.
+    pub fn redraw_sharpened(&self) {
+        let Some(s) = &self.sharpener else { return };
+        let (sharpen, radius, amount) = self.sharpen.get();
+        let grid = self.photo_grid();
+        // The Lanczos pass needs the source pixels as blocks; switching triggers a new frame.
+        if grid.is_some() != self.nearest.get() {
+            self.nearest.set(grid.is_some());
+            for id in [MOSAIC, STITCHED] {
+                if self.map.get_source(id).is_some() {
+                    self.map.set_paint_property(id, "raster-resampling", &self.resampling().into());
+                }
+            }
+            return;
+        }
+        let visible = sharpen || grid.is_some();
+        if visible != self.overlay_visible.get() {
+            self.overlay_visible.set(visible);
+            s.set_visible(visible);
+        }
+        if visible {
+            s.draw(&self.map.get_canvas(), grid, radius, if sharpen { amount } else { 0.0 });
+        }
+    }
+
+    /// Call once the style has loaded.
+    pub fn init_layers(&self) {
+        self.map.add_source("footprints", &js(&json!({ "type": "geojson", "data": { "type": "FeatureCollection", "features": [] } })));
+        self.map.add_layer(
+            &js(&json!({
+                "id": OUTLINES, "type": "line", "source": "footprints",
+                "paint": {
+                    "line-color": ["case", ["get", "sel"], "#ffffff",
+                        ["match", ["get", "fit"], "stitched", "#4cd964", "matched", "#4cd964", "interpolated", "#ffd23f", "#ff5a36"]],
+                    "line-width": ["case", ["get", "sel"], 3, 1],
+                    "line-opacity": ["case", ["get", "sel"], 1, 0.6]
+                }
+            })),
+            None,
+        );
+    }
+
+    pub fn set_basemap(&self, b: Basemap) {
+        for l in Basemap::ALL {
+            self.map.set_layout_property(l.key(), "visibility", &(if l == b { "visible" } else { "none" }).into());
+        }
+    }
+
+    pub fn set_terrain(&self, on: bool) {
+        if on {
+            self.map.set_terrain(&js(&json!({ "source": "dem", "exaggeration": 1.5 })));
+            if self.map.get_zoom() > 9.0 {
+                self.map.ease_to(&js(&json!({ "pitch": 60 })));
+            }
+        } else {
+            self.map.set_terrain(&wasm_bindgen::JsValue::NULL);
+        }
+    }
+
+    pub fn fly_to(&self, p: &Photo) {
+        let (lon, lat) = sweref::to_lonlat(p.e, p.n);
+        self.map.ease_to(&js(&json!({ "center": [lon, lat], "zoom": self.map.get_zoom().max(13.0) })));
+    }
+
+    pub fn bounds(&self) -> LngLatBounds {
+        self.map.get_bounds()
+    }
+
+    pub fn render(&self, s: &Scene) {
+        let features: Vec<Value> = s
+            .photos
+            .iter()
+            .filter(|p| p.fit != Fit::Excluded)
+            .map(|p| {
+                let c = s.corners(p);
+                json!({
+                    "type": "Feature",
+                    "properties": { "id": p.id, "sel": Some(p.id.as_str()) == s.selected, "fit": p.fit },
+                    "geometry": { "type": "Polygon", "coordinates": [[c[0], c[1], c[2], c[3], c[0]]] }
+                })
+            })
+            .collect();
+        if let Some(src) = self.map.get_source("footprints") {
+            src.set_data(&js(&json!({ "type": "FeatureCollection", "features": features })));
+        }
+        let vis = if s.outlines || s.selected.is_some() { "visible" } else { "none" };
+        self.map.set_layout_property(OUTLINES, "visibility", &vis.into());
+        if !s.outlines {
+            // Keep the selected outline as a locator even with outlines off.
+            self.map.set_paint_property(OUTLINES, "line-opacity", &js(&json!(["case", ["get", "sel"], 1, 0])));
+        } else {
+            self.map.set_paint_property(OUTLINES, "line-opacity", &js(&json!(["case", ["get", "sel"], 1, 0.6])));
+        }
+        for id in [MOSAIC, STITCHED] {
+            if self.map.get_source(id).is_some() {
+                self.map.set_paint_property(id, "raster-opacity", &s.opacity.into());
+            }
+        }
+        self.sync_images(s);
+    }
+
+    /// Replaces the mosaic layer (a new URL means new parameters), keeping it under
+    /// the individual photos and outlines.
+    pub fn set_mosaic(&self, url: Option<&str>, opacity: f64) {
+        if self.map.get_source(MOSAIC).is_some() {
+            self.map.remove_layer(MOSAIC);
+            self.map.remove_source(MOSAIC);
+        }
+        self.mosaic_maxzoom.set(url.map(|_| 17));
+        let Some(url) = url else { return };
+        self.map.add_source(
+            MOSAIC,
+            &js(&json!({ "type": "raster", "tiles": [url], "tileSize": 256, "minzoom": 11, "maxzoom": 17 })),
+        );
+        let below = self.shown.borrow().first().map(|id| layer_id(id)).unwrap_or_else(|| OUTLINES.to_string());
+        self.map.add_layer(
+            &js(&json!({ "id": MOSAIC, "type": "raster", "source": MOSAIC,
+                "paint": { "raster-opacity": opacity, "raster-fade-duration": 0, "raster-resampling": self.resampling() } })),
+            Some(&below),
+        );
+    }
+
+    /// Replaces the stitched layer, keeping it under the individual photos and outlines.
+    pub fn set_stitched(&self, layer: Option<&StitchedLayer>, opacity: f64) {
+        if self.map.get_source(STITCHED).is_some() {
+            self.map.remove_layer(STITCHED);
+            self.map.remove_source(STITCHED);
+        }
+        self.stitched_maxzoom.set(layer.map(|l| l.maxzoom));
+        let Some(l) = layer else { return };
+        self.map.add_source(
+            STITCHED,
+            &js(&json!({
+                "type": "raster", "tiles": [l.url], "tileSize": 256,
+                "bounds": l.bounds, "minzoom": l.minzoom, "maxzoom": l.maxzoom,
+                "attribution": l.attribution.clone().unwrap_or_default()
+            })),
+        );
+        let below = self.shown.borrow().first().map(|id| layer_id(id)).unwrap_or_else(|| OUTLINES.to_string());
+        self.map.add_layer(
+            &js(&json!({ "id": STITCHED, "type": "raster", "source": STITCHED,
+                "paint": { "raster-opacity": opacity, "raster-fade-duration": 0, "raster-resampling": self.resampling() } })),
+            Some(&below),
+        );
+    }
+
+    /// Shows a west, south, east, north box.
+    pub fn fit_bounds(&self, b: [f64; 4]) {
+        // Never closer than the photos' own resolution when jumping to a small place.
+        self.map.fit_bounds(&js(&[[b[0], b[1]], [b[2], b[3]]]), &js(&json!({ "padding": 40, "maxZoom": 15 })));
+    }
+
+    /// Picks which photos get image layers: the ones nearest the view centre, nearest on top,
+    /// with the selected photo always on top.
+    fn wanted<'a>(&self, s: &Scene<'a>) -> Vec<&'a Photo> {
+        let selected = s.selected.and_then(|id| s.photos.iter().find(|p| p.id == id));
+        if s.solo || s.mosaic || self.map.get_zoom() < MIN_IMAGE_ZOOM {
+            return selected.into_iter().collect();
+        }
+        let b = self.map.get_bounds();
+        let (sw, ne) = (sweref::to_grid(b.west(), b.south()), sweref::to_grid(b.east(), b.north()));
+        let c = self.map.get_center();
+        let (ce, cn) = sweref::to_grid(c.lng(), c.lat());
+        let mut near: Vec<(f64, &Photo)> = s
+            .photos
+            .iter()
+            .filter(|p| p.fit != Fit::Excluded)
+            .filter(|p| {
+                let m = p.side_m * s.scale / 2.0;
+                p.e + m > sw.0 && p.e - m < ne.0 && p.n + m > sw.1 && p.n - m < ne.1
+            })
+            .filter(|p| Some(p.id.as_str()) != s.selected)
+            .map(|p| ((p.e - ce).hypot(p.n - cn), p))
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0));
+        near.truncate(MAX_IMAGES - selected.is_some() as usize);
+        let mut out: Vec<&Photo> = near.into_iter().rev().map(|(_, p)| p).collect();
+        out.extend(selected);
+        out
+    }
+
+    fn sync_images(&self, s: &Scene) {
+        let wanted = self.wanted(s);
+        let mut shown = self.shown.borrow_mut();
+        let keep: Vec<&str> = wanted.iter().map(|p| p.id.as_str()).collect();
+        for id in shown.iter().filter(|id| !keep.contains(&id.as_str())) {
+            let l = layer_id(id);
+            self.map.remove_layer(&l);
+            self.map.remove_source(&l);
+        }
+        shown.retain(|id| keep.contains(&id.as_str()));
+
+        for p in &wanted {
+            let l = layer_id(&p.id);
+            let coords = js(&s.corners(p));
+            match self.map.get_source(&l) {
+                Some(src) => src.set_coordinates(&coords),
+                None => {
+                    self.map.add_source(&l, &js(&json!({ "type": "image", "url": image_url(&p.bild_id, true), "coordinates": s.corners(p) })));
+                    self.map.add_layer(
+                        &js(&json!({ "id": l, "type": "raster", "source": l, "paint": { "raster-fade-duration": 0 } })),
+                        Some(OUTLINES),
+                    );
+                }
+            }
+            self.map.set_paint_property(&l, "raster-opacity", &s.opacity.into());
+        }
+
+        let order: Vec<String> = wanted.iter().map(|p| p.id.clone()).collect();
+        if *shown != order {
+            for id in &order {
+                self.map.move_layer(&layer_id(id), Some(OUTLINES));
+            }
+            *shown = order;
+        }
+    }
+}

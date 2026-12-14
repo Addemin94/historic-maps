@@ -1,0 +1,8 @@
+# Cloudflare Worker serving Lantmäteriet's historical orthophotos (1960, 1975) as XYZ tiles
+# for the published site, so the viewer gets full resolution without shipping credentials.
+# Deploy: `npx wrangler deploy` here; credentials once with
+# `npx wrangler secret put LM_USER` and `npx wrangler secret put LM_PASS`.
+name = "historic-maps-ortho"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true

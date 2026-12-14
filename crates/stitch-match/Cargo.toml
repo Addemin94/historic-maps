@@ -1,0 +1,12 @@
+[package]
+name = "stitch-match"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+engine = { path = "../engine" }
+anyhow = "1"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+# Links the system OpenCV (5.x, found via pkg-config) for SIFT and CLAHE.
+opencv = { version = "0.102", default-features = false, features = ["features", "imgproc"] }

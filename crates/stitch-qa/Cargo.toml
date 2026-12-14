@@ -1,0 +1,9 @@
+[package]
+name = "stitch-qa"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+engine = { path = "../engine" }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }

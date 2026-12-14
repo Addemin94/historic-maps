@@ -55,19 +55,20 @@ pub struct PublishArgs {
 }
 
 /// maps.json entry for an orthophoto year served live by the `ortho-proxy` worker
-/// (512 px tiles, full resolution up to its zoom limit).
+/// (512 px tiles, full resolution up to its zoom limit). `year` has two digits (60, 75, 95,
+/// 1, 5), as in the worker's paths.
 fn live_ortho_entry(url: &str, year: u16, bounds: [f64; 4]) -> serde_json::Value {
-    let decade = 1900 + year;
-    let label = if year.is_multiple_of(10) { format!("Flygfoto {decade}-talet") } else { format!("Flygfoto {decade}") };
+    let full = if year >= 50 { 1900 + year } else { 2000 + year };
+    let label = if year == 60 { format!("Flygfoto {full}-talet") } else { format!("Flygfoto {full}") };
     json!({
-        "key": format!("ortho{year}"),
+        "key": format!("ortho{year:02}"),
         "label": label,
-        "tiles": url.replace("{year}", &year.to_string()),
+        "tiles": url.replace("{year}", &format!("{year:02}")),
         "tile_size": 512,
         "bounds": bounds,
         "minzoom": 8,
         "maxzoom": 17,
-        "attribution": format!("Historiska ortofoton {decade} © Lantmäteriet, CC BY 4.0"),
+        "attribution": format!("Historiska ortofoton {full} © Lantmäteriet, CC BY 4.0"),
     })
 }
 
@@ -196,6 +197,9 @@ fn year_span(lo: u16, hi: u16) -> String {
     }
 }
 
+/// Lowest zoom of a published stitched map (overview levels are built down to it).
+const OVERVIEW_MINZOOM: u8 = 0;
+
 struct Published {
     entry: Value,
     /// The area's tiles (all zooms); the orthophotos are published for the same set.
@@ -232,6 +236,32 @@ fn publish_area(cache: &Path, out: &Path, area: &str, quality: f32) -> Result<Pu
         }
         Ok(())
     })?;
+    // Overview levels below the rendered ones, so the map stays visible when zoomed out.
+    let mut level: std::collections::HashMap<(u32, u32), Tile> = tiles
+        .iter()
+        .filter(|(k, _)| k.0 == minzoom)
+        .map(|((_, x, y), path)| -> Result<_> {
+            let img = image::open(path)?.to_luma_alpha8();
+            Ok(((*x, *y), img.pixels().map(|p| [p.0[0] as f32, p.0[1] as f32 / 255.0]).collect()))
+        })
+        .collect::<Result<_>>()?;
+    for z in (OVERVIEW_MINZOOM..minzoom).rev() {
+        let parents: BTreeSet<(u32, u32)> = level.keys().map(|&(x, y)| (x / 2, y / 2)).collect();
+        level = parents
+            .into_iter()
+            .map(|(px, py)| {
+                let kids = [0, 1, 2, 3].map(|k| level.get(&(2 * px + (k & 1), 2 * py + (k >> 1))));
+                ((px, py), merge(&kids))
+            })
+            .collect();
+        for (&(x, y), t) in &level {
+            if let Some(webp) = encode_webp(t, TILE, quality) {
+                webp_bytes.fetch_add(webp.len() as u64, Ordering::Relaxed);
+                write_tile(&dest, (z, x, y), &webp)?;
+            }
+        }
+    }
+
     let (png, webp) = (png_bytes.load(Ordering::Relaxed), webp_bytes.load(Ordering::Relaxed));
     tracing::info!(
         "{area}: {} of {} tiles, {:.0} MB PNG -> {:.0} MB WebP ({:.2}x) in {:.1?}",
@@ -260,7 +290,7 @@ fn publish_area(cache: &Path, out: &Path, area: &str, quality: f32) -> Result<Pu
         "label": format!("Flygfoto {span}"),
         "tiles": format!("maps/{area}/{{z}}/{{x}}/{{y}}.webp"),
         "bounds": meta["bounds"],
-        "minzoom": minzoom,
+        "minzoom": OVERVIEW_MINZOOM.min(minzoom),
         "maxzoom": maxzoom,
         "attribution": format!("Flygbilder {span} © Lantmäteriet"),
     });

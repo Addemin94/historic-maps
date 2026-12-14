@@ -37,10 +37,23 @@ pub enum Basemap {
     Ortho1960,
     /// Reference year 1975.
     Ortho1975,
+    /// Lantmäteriet's 1995 and 2001 orthophotos (black and white) and 2005 (colour, only the
+    /// southern part of the coast); published site only.
+    Ortho1995,
+    Ortho2001,
+    Ortho2005,
 }
 
 impl Basemap {
-    pub const ALL: [Basemap; 4] = [Basemap::Osm, Basemap::Satellite, Basemap::Ortho1960, Basemap::Ortho1975];
+    pub const ALL: [Basemap; 7] = [
+        Basemap::Osm,
+        Basemap::Satellite,
+        Basemap::Ortho1960,
+        Basemap::Ortho1975,
+        Basemap::Ortho1995,
+        Basemap::Ortho2001,
+        Basemap::Ortho2005,
+    ];
 
     /// Style layer id, also the value used in the UI.
     pub fn key(self) -> &'static str {
@@ -49,6 +62,21 @@ impl Basemap {
             Basemap::Satellite => "sat",
             Basemap::Ortho1960 => "ortho60",
             Basemap::Ortho1975 => "ortho75",
+            Basemap::Ortho1995 => "ortho95",
+            Basemap::Ortho2001 => "ortho01",
+            Basemap::Ortho2005 => "ortho05",
+        }
+    }
+
+    /// The orthophoto's year, e.g. "1960".
+    pub fn year(self) -> Option<&'static str> {
+        match self {
+            Basemap::Ortho1960 => Some("1960"),
+            Basemap::Ortho1975 => Some("1975"),
+            Basemap::Ortho1995 => Some("1995"),
+            Basemap::Ortho2001 => Some("2001"),
+            Basemap::Ortho2005 => Some("2005"),
+            Basemap::Osm | Basemap::Satellite => None,
         }
     }
 
@@ -62,12 +90,27 @@ impl Basemap {
             Basemap::Satellite => "Satellite (today)",
             Basemap::Ortho1960 => "Ortofoto 1960-tal",
             Basemap::Ortho1975 => "Ortofoto 1975",
+            Basemap::Ortho1995 => "Ortofoto 1995",
+            Basemap::Ortho2001 => "Ortofoto 2001",
+            Basemap::Ortho2005 => "Ortofoto 2005",
         }
     }
 
-    /// Needs the server's Lantmäteriet credentials.
+    /// A Lantmäteriet orthophoto (needs credentials: the server's or the published worker).
     pub fn is_ortho(self) -> bool {
-        matches!(self, Basemap::Ortho1960 | Basemap::Ortho1975)
+        self.year().is_some()
+    }
+
+    /// Whether this map can be shown: on the published site if `maps.json` lists it, locally
+    /// if the server has credentials (its proxy only offers 1960 and 1975).
+    pub fn available(self, server_ortho: bool) -> bool {
+        if !self.is_ortho() {
+            return true;
+        }
+        if STATIC_ORTHO.with(|s| !s.borrow().is_empty()) {
+            return STATIC_ORTHO.with(|s| s.borrow().contains_key(self.key()));
+        }
+        server_ortho && matches!(self, Basemap::Ortho1960 | Basemap::Ortho1975)
     }
 }
 
@@ -147,22 +190,23 @@ pub fn set_static_ortho(basemap: Basemap, tiles: StaticTiles) {
     STATIC_ORTHO.with(|s| s.borrow_mut().insert(basemap.key(), tiles));
 }
 
-fn base_style(basemap: Basemap) -> Value {
-    let vis = |b: Basemap| if b == basemap { "visible" } else { "none" };
+/// `None`: no basemap at all, e.g. under the 1929–35 map (only it is shown, like the orthophotos).
+fn base_style(basemap: Option<Basemap>) -> Value {
+    let vis = |b: Basemap| if Some(b) == basemap { "visible" } else { "none" };
     let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
-    let ortho = |b: Basemap, year: &str| match STATIC_ORTHO.with(|s| s.borrow().get(b.key()).cloned()) {
+    let ortho = |b: Basemap| match STATIC_ORTHO.with(|s| s.borrow().get(b.key()).cloned()) {
         Some(t) => json!({
             "type": "raster", "tiles": [t.url], "tileSize": t.tile_size,
             "bounds": t.bounds, "minzoom": t.minzoom, "maxzoom": t.maxzoom, "attribution": t.attribution
         }),
         None => json!({
             "type": "raster",
-            "tiles": [format!("{origin}/api/ortho/{year}/{{z}}/{{x}}/{{y}}.jpg")],
+            "tiles": [format!("{origin}/api/ortho/{}/{{z}}/{{x}}/{{y}}.jpg", &b.key()[5..])],
             "tileSize": 512, "maxzoom": 19,
             "attribution": "Historiska ortofoton © Lantmäteriet"
         }),
     };
-    json!({
+    let mut style = json!({
             "version": 8,
             "sources": {
                 "osm": {
@@ -179,8 +223,6 @@ fn base_style(basemap: Basemap) -> Value {
                     "tileSize": 256, "maxzoom": 18,
                     "attribution": "Imagery © Esri"
                 },
-                "ortho60": ortho(Basemap::Ortho1960, "60"),
-                "ortho75": ortho(Basemap::Ortho1975, "75"),
                 "dem": {
                     "type": "raster-dem",
                     "tiles": ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
@@ -189,16 +231,26 @@ fn base_style(basemap: Basemap) -> Value {
             },
             "layers": [
                 { "id": "osm", "type": "raster", "source": "osm", "layout": { "visibility": vis(Basemap::Osm) } },
-                { "id": "sat", "type": "raster", "source": "sat", "layout": { "visibility": vis(Basemap::Satellite) } },
-                { "id": "ortho60", "type": "raster", "source": "ortho60", "layout": { "visibility": vis(Basemap::Ortho1960) } },
-                { "id": "ortho75", "type": "raster", "source": "ortho75", "layout": { "visibility": vis(Basemap::Ortho1975) } }
+                { "id": "sat", "type": "raster", "source": "sat", "layout": { "visibility": vis(Basemap::Satellite) } }
             ]
-    })
+    });
+    for b in Basemap::ALL.into_iter().filter(|b| b.is_ortho()) {
+        style["sources"][b.key()] = ortho(b);
+        if let Some(layers) = style["layers"].as_array_mut() {
+            layers.push(json!({ "id": b.key(), "type": "raster", "source": b.key(), "layout": { "visibility": vis(b) } }));
+        }
+    }
+    style
+}
+
+/// The published orthophoto's credit line from `maps.json`.
+pub fn static_attribution(b: Basemap) -> Option<String> {
+    STATIC_ORTHO.with(|s| s.borrow().get(b.key()).map(|t| t.attribution.clone()))
 }
 
 impl MapView {
     pub fn new(container: &str, center: [f64; 2], zoom: f64) -> Self {
-        let style = base_style(Basemap::Osm);
+        let style = base_style(Some(Basemap::Osm));
         let map = Map::new(&js(&json!({
             "container": container,
             "style": style,
@@ -243,7 +295,7 @@ impl MapView {
 
     /// Shows today's imagery (`base`) right of `split` (0..1 of the width), the historic map left of it.
     /// `base` (plus the `stitched` layer, if any) is shown right of the divider.
-    pub fn set_compare(&self, on: bool, base: Basemap, stitched: Option<&StitchedLayer>, split: f64) {
+    pub fn set_compare(&self, on: bool, base: Option<Basemap>, stitched: Option<&StitchedLayer>, split: f64) {
         let Some(el) = &self.compare_box else { return };
         let style = el.style();
         let _ = style.set_property("display", if on { "block" } else { "none" });
@@ -252,7 +304,7 @@ impl MapView {
             return;
         }
         // The comparison map is rebuilt whenever what it shows changes.
-        let key = format!("{}|{}", base.key(), stitched.map_or("", |s| s.url.as_str()));
+        let key = format!("{}|{}", base.map_or("none", Basemap::key), stitched.map_or("", |s| s.url.as_str()));
         let mut compare = self.compare.borrow_mut();
         if compare.as_ref().is_some_and(|(k, _)| *k != key) {
             if let Some((_, m)) = compare.take() {
@@ -374,9 +426,9 @@ impl MapView {
         );
     }
 
-    pub fn set_basemap(&self, b: Basemap) {
+    pub fn set_basemap(&self, b: Option<Basemap>) {
         for l in Basemap::ALL {
-            self.map.set_layout_property(l.key(), "visibility", &(if l == b { "visible" } else { "none" }).into());
+            self.map.set_layout_property(l.key(), "visibility", &(if Some(l) == b { "visible" } else { "none" }).into());
         }
     }
 

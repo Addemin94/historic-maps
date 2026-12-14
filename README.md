@@ -2,7 +2,7 @@
 
 A map of Västra Götaland's coast from Lantmäteriet's aerial photos of 1929–1935, stitched
 from ~11,000 individual photos into one seamless map, with a side-by-side comparison
-against the 1960s, 1975 and today.
+against the 1960s, 1975, 1995, 2001, 2005 and today.
 
 **Site:** https://addemin94.github.io/historic-maps/
 
@@ -16,7 +16,7 @@ the stitching pipeline and the local server are native.
 
 - **Flygbilder 1929–1935:** © Lantmäteriet. The site shows the stitched map and loads the
   original preview photos directly from Lantmäteriet's public preview service.
-- **Historiska ortofoton 1960 and 1975:** © Lantmäteriet, CC BY 4.0, served at full
+- **Historiska ortofoton 1960, 1975, 1995, 2001 and 2005:** © Lantmäteriet, CC BY 4.0, served at full
   resolution by a small Cloudflare Worker (`ortho-proxy/`) that fetches them from
   Lantmäteriet's historical orthophoto service with a Geotorget account kept as Worker secrets.
 - **Today:** satellite imagery © Esri; map © OpenStreetMap contributors.

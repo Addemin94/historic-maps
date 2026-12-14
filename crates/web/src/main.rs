@@ -267,7 +267,7 @@ struct SkipEntry {
 fn basemap_options(st: State) -> impl IntoView {
     Basemap::ALL
         .into_iter()
-        .filter(|b| !b.is_ortho() || st.ortho_available.get())
+        .filter(|b| b.available(st.ortho_available.get()))
         .map(|b| view! { <option value=b.key()>{b.label()}</option> })
         .collect_view()
 }
@@ -290,8 +290,11 @@ fn credit(st: State, key: &str) -> (String, &'static str) {
         return (text.unwrap_or_else(|| "Flygbilder © Lantmäteriet".into()), "https://www.lantmateriet.se/");
     }
     match Basemap::from_key(key) {
-        Basemap::Ortho1960 => ("Historiska ortofoton 1960 © Lantmäteriet, CC BY 4.0".into(), "https://creativecommons.org/licenses/by/4.0/deed.sv"),
-        Basemap::Ortho1975 => ("Historiska ortofoton 1975 © Lantmäteriet, CC BY 4.0".into(), "https://creativecommons.org/licenses/by/4.0/deed.sv"),
+        b @ (Basemap::Ortho1960 | Basemap::Ortho1975 | Basemap::Ortho1995 | Basemap::Ortho2001 | Basemap::Ortho2005) => (
+            mapview::static_attribution(b)
+                .unwrap_or_else(|| format!("Historiska ortofoton {} © Lantmäteriet, CC BY 4.0", b.year().unwrap_or_default())),
+            "https://creativecommons.org/licenses/by/4.0/deed.sv",
+        ),
         Basemap::Satellite => ("Satellitbild © Esri, Maxar, Earthstar Geographics".into(), "https://www.esri.com/"),
         Basemap::Osm => ("© OpenStreetMap".into(), "https://www.openstreetmap.org/copyright"),
     }
@@ -324,6 +327,9 @@ fn basemap_label(b: Basemap) -> &'static str {
         Basemap::Satellite => "Flygfoto idag",
         Basemap::Ortho1960 => "Flygfoto 1960-talet",
         Basemap::Ortho1975 => "Flygfoto 1975",
+        Basemap::Ortho1995 => "Flygfoto 1995",
+        Basemap::Ortho2001 => "Flygfoto 2001",
+        Basemap::Ortho2005 => "Flygfoto 2005 (färg, Tjörn och söderut)",
     }
 }
 
@@ -338,8 +344,17 @@ fn sources(st: State) -> Vec<(String, String)> {
         .filter(|a| advanced || Some(&a.name) == largest.as_ref())
         .map(|a| (format!("s:{}", a.name), a.label.clone().unwrap_or_else(|| area_label(&a.name))))
         .collect();
-    for b in [Basemap::Ortho1960, Basemap::Ortho1975, Basemap::Satellite, Basemap::Osm] {
-        if !b.is_ortho() || st.ortho_available.get() {
+    let server_ortho = st.ortho_available.get();
+    for b in [
+        Basemap::Ortho1960,
+        Basemap::Ortho1975,
+        Basemap::Ortho1995,
+        Basemap::Ortho2001,
+        Basemap::Ortho2005,
+        Basemap::Satellite,
+        Basemap::Osm,
+    ] {
+        if b.available(server_ortho) {
             out.push((b.key().to_string(), basemap_label(b).to_string()));
         }
     }
@@ -432,7 +447,8 @@ struct State {
     selected: RwSignal<Option<String>>,
     solo: RwSignal<bool>,
     outlines: RwSignal<bool>,
-    basemap: RwSignal<Basemap>,
+    /// `None` under a stitched map: nothing shows through its gaps.
+    basemap: RwSignal<Option<Basemap>>,
     terrain: RwSignal<bool>,
     /// Browser-side unsharp mask on the map canvas when zoomed in far.
     sharpen: RwSignal<bool>,
@@ -485,7 +501,7 @@ impl State {
             selected: RwSignal::new(None),
             solo: RwSignal::new(false),
             outlines: RwSignal::new(false),
-            basemap: RwSignal::new(Basemap::Osm),
+            basemap: RwSignal::new(Some(Basemap::Osm)),
             terrain: RwSignal::new(false),
             sharpen: RwSignal::new(true),
             upscale: RwSignal::new(true),
@@ -812,7 +828,8 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                             <p>"Rutorna "<b>"Vänster"</b>" och "<b>"Höger"</b>" högst upp bestämmer vad varje sida visar:"</p>
                             <ul>
                                 <li><b>"Flygfoto 1929–35"</b>" – kusten som den såg ut för nästan hundra år sedan, sammansatt av drygt 11 000 flygbilder."</li>
-                                <li><b>"Flygfoto 1960-talet"</b>" och "<b>"Flygfoto 1975"</b>" – Lantmäteriets flygfoton från de åren."</li>
+                                <li><b>"Flygfoto 1960-talet"</b>", "<b>"1975"</b>", "<b>"1995"</b>", "<b>"2001"</b>" och "<b>"2005"</b>
+                                    " – Lantmäteriets flygfoton från de åren. Från 2005 finns färgbilder, men bara från Tjörn och söderut."</li>
                                 <li><b>"Flygfoto idag"</b>" – dagens satellitbild."</li>
                                 <li><b>"Karta idag"</b>" – en vanlig karta med vägar och ortnamn."</li>
                             </ul>
@@ -955,7 +972,7 @@ fn App() -> impl IntoView {
         }
     });
 
-    // The left side is the main map: a stitched map over today's street map, or a basemap.
+    // The left side is the main map: a stitched map on its own, or a basemap.
     Effect::new(move |_| {
         let left = st.left.get();
         if left.is_empty() {
@@ -964,11 +981,11 @@ fn App() -> impl IntoView {
         match left.strip_prefix("s:") {
             Some(_) => {
                 st.set_layer(&left);
-                st.basemap.set(Basemap::Osm);
+                st.basemap.set(None);
             }
             None => {
                 st.set_layer("none");
-                st.basemap.set(Basemap::from_key(&left));
+                st.basemap.set(Some(Basemap::from_key(&left)));
             }
         }
     });
@@ -977,8 +994,8 @@ fn App() -> impl IntoView {
     Effect::new(move |_| {
         let (on, right, x) = (st.compare.get(), st.right.get(), st.compare_x.get());
         let (base, stitched) = match right.strip_prefix("s:") {
-            Some(name) => (Basemap::Osm, st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(stitched_layer))),
-            None => (Basemap::from_key(&right), None),
+            Some(name) => (None, st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(stitched_layer))),
+            None => (Some(Basemap::from_key(&right)), None),
         };
         if loaded.get() {
             map.with_value(|m| m.as_ref().map(|m| m.set_compare(on, base, stitched.as_ref(), x)));
@@ -1215,8 +1232,8 @@ fn App() -> impl IntoView {
             </div>
             <div class="row">
                 <label>"Basemap"</label>
-                <select prop:value=move || st.basemap.get().key()
-                    on:change=move |ev| st.basemap.set(Basemap::from_key(&event_target_value(&ev)))>
+                <select prop:value=move || st.basemap.get().map_or("", Basemap::key)
+                    on:change=move |ev| st.basemap.set(Some(Basemap::from_key(&event_target_value(&ev))))>
                     {move || basemap_options(st)}
                 </select>
             </div>

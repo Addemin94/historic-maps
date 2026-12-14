@@ -69,7 +69,7 @@ fn main() {
 
 /// Areas and historical basemaps included in the published site.
 const PUBLISH_AREAS: &str = "vg-1935";
-const PUBLISH_ORTHO: &str = "60,75";
+const PUBLISH_ORTHO: &str = "60,75,95,01,05";
 /// The deployed `ortho-proxy` Cloudflare Worker.
 const ORTHO_URL: &str = "https://historic-maps-ortho.historic-maps.workers.dev/{year}/{z}/{x}/{y}.jpg";
 

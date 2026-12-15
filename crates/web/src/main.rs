@@ -925,6 +925,17 @@ fn App() -> impl IntoView {
     Effect::new(move |_| {
         if config_ready.get() && map.with_value(Option::is_none) {
             map.set_value(Some(setup_map(st, loaded)));
+            // Phones: when the keyboard or browser bars come and go the visible area changes;
+            // undo any page scroll and fit the maps again so no gray area is left behind.
+            let refit = Closure::<dyn Fn()>::new(move || {
+                window().scroll_to_with_x_and_y(0.0, 0.0);
+                map.with_value(|m| m.as_ref().map(|m| m.resize()));
+            });
+            if let Some(v) = window().visual_viewport() {
+                let _ = v.add_event_listener_with_callback("resize", refit.as_ref().unchecked_ref());
+            }
+            let _ = window().add_event_listener_with_callback("resize", refit.as_ref().unchecked_ref());
+            refit.forget();
         }
     });
 
@@ -1132,7 +1143,14 @@ fn App() -> impl IntoView {
                 st.search_msg.set(String::new());
             };
             view! {
-                <form class="search" on:submit=move |e| { e.prevent_default(); spawn_local(search_place(st, go)); }>
+                <form class="search" on:submit=move |e| {
+                    e.prevent_default();
+                    // Closes the phone's keyboard so the map gets the whole screen back.
+                    if let Some(el) = document().active_element().and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok()) {
+                        let _ = el.blur();
+                    }
+                    spawn_local(search_place(st, go));
+                }>
                     <input type="search" class="search-input" placeholder="Sök plats, t.ex. Hönö"
                         aria-label="Sök plats"
                         prop:value=move || st.search_text.get()

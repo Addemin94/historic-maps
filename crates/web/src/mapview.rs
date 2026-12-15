@@ -347,6 +347,14 @@ impl MapView {
         }
     }
 
+    /// Fits both maps to their containers again (e.g. after a phone's keyboard closed).
+    pub fn resize(&self) {
+        self.map.resize();
+        if let Some((_, m)) = self.compare.borrow().as_ref() {
+            m.resize();
+        }
+    }
+
     pub fn set_upscale(&self, on: bool) {
         self.upscale.set(on);
         self.map.trigger_repaint();

@@ -440,3 +440,23 @@ canvas.sharpen-overlay {
     .credits { left: 0; font-size: 10px; text-align: center; border-radius: 0; }
     .maplibregl-ctrl-bottom-right { bottom: 30px; }
 }
+
+/* ---- Phones: search on top, the two pickers side by side under it, zoom buttons
+   below them, Hjälp and the big button on the bottom row. The page itself never
+   scrolls (the keyboard would otherwise leave it shifted). ---- */
+html, body { overflow: hidden; overscroll-behavior: none; }
+@media (max-width: 600px) {
+    .search { top: 10px; bottom: auto; left: 10px; right: 10px; width: auto; transform: none; }
+    .search-input, .search-button { min-height: 48px; font-size: 18px; }
+    .search-results { max-height: 55vh; overflow-y: auto; }
+    .pick, .pick-right { top: 70px; width: calc(50% - 15px); max-width: none; }
+    .pick-left { left: 10px; }
+    .pick-right { left: auto; right: 10px; }
+    .pick-right .pick-label { align-self: flex-end; }
+    .big-select { width: 100%; min-height: 48px; padding: 8px 10px; font-size: 16px; }
+    .maplibregl-ctrl-top-right { top: 140px; }
+    .maplibregl-ctrl-bottom-right { display: none; }
+    .help-button { top: auto; bottom: 26px; right: auto; left: 10px; font-size: 17px; }
+    .big-button { left: auto; right: 10px; transform: none; bottom: 26px; font-size: 18px; }
+    .gear { display: none; }
+}

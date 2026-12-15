@@ -172,6 +172,10 @@ struct SiteMap {
     tile_size: u32,
     #[serde(default)]
     upscale: Option<Upscale>,
+    /// Flight years of an orthophoto layer from our own archives (e.g. "1956–64"); its
+    /// `label` is then shown as is.
+    #[serde(default)]
+    years: Option<String>,
 }
 
 fn default_tile_size() -> u32 {
@@ -228,6 +232,7 @@ async fn load_site_config(st: State) -> bool {
                             minzoom: m.minzoom,
                             maxzoom: m.maxzoom,
                             attribution: m.attribution,
+                            label: m.years.is_some().then_some(m.label),
                         },
                     );
                     st.ortho_available.set(true);
@@ -288,7 +293,7 @@ struct SkipEntry {
 fn basemap_options(st: State) -> impl IntoView {
     Basemap::ALL
         .into_iter()
-        .filter(|b| b.available(st.ortho_available.get()))
+        .filter(|b| b.available(st.ortho_available.get()) && !st.ortho_failed.with(|f| f.contains(b.key())))
         .map(|b| view! { <option value=b.key()>{b.label()}</option> })
         .collect_view()
 }
@@ -311,7 +316,7 @@ fn credit(st: State, key: &str) -> (String, &'static str) {
         return (text.unwrap_or_else(|| "Flygbilder © Lantmäteriet".into()), "https://www.lantmateriet.se/");
     }
     match Basemap::from_key(key) {
-        b @ (Basemap::Ortho1960 | Basemap::Ortho1975 | Basemap::Ortho1995 | Basemap::Ortho2001 | Basemap::Ortho2005) => (
+        b @ (Basemap::Ortho1960 | Basemap::Ortho1975 | Basemap::Ortho1985 | Basemap::Ortho1995 | Basemap::Ortho2001 | Basemap::Ortho2005) => (
             mapview::static_attribution(b)
                 .unwrap_or_else(|| format!("Historiska ortofoton {} © Lantmäteriet, CC BY 4.0", b.year().unwrap_or_default())),
             "https://creativecommons.org/licenses/by/4.0/deed.sv",
@@ -348,6 +353,7 @@ fn basemap_label(b: Basemap) -> &'static str {
         Basemap::Satellite => "Flygfoto idag",
         Basemap::Ortho1960 => "Flygfoto 1960-talet",
         Basemap::Ortho1975 => "Flygfoto 1975",
+        Basemap::Ortho1985 => "Flygfoto 1985–86",
         Basemap::Ortho1995 => "Flygfoto 1995",
         Basemap::Ortho2001 => "Flygfoto 2001",
         Basemap::Ortho2005 => "Flygfoto 2005 (färg, vissa områden)",
@@ -367,17 +373,19 @@ fn sources(st: State) -> Vec<(String, String)> {
         .map(|a| (format!("s:{}", a.name), a.label.clone().unwrap_or_else(|| area_label(&a.name))))
         .collect();
     let server_ortho = st.ortho_available.get();
+    let failed = st.ortho_failed.get();
     for b in [
         Basemap::Ortho1960,
         Basemap::Ortho1975,
+        Basemap::Ortho1985,
         Basemap::Ortho1995,
         Basemap::Ortho2001,
         Basemap::Ortho2005,
         Basemap::Satellite,
         Basemap::Osm,
     ] {
-        if b.available(server_ortho) {
-            out.push((b.key().to_string(), basemap_label(b).to_string()));
+        if b.available(server_ortho) && !failed.contains(b.key()) {
+            out.push((b.key().to_string(), mapview::static_label(b).unwrap_or_else(|| basemap_label(b).to_string())));
         }
     }
     out
@@ -478,6 +486,8 @@ struct State {
     upscale: RwSignal<bool>,
     /// The server can serve Lantmäteriet's historical orthophotos.
     ortho_available: RwSignal<bool>,
+    /// Orthophoto layers whose tiles keep failing (e.g. the source was retired): not offered.
+    ortho_failed: RwSignal<std::collections::HashSet<String>>,
     /// AI upscaling passed its self-test in this browser (see `aisr`).
     ai_ok: RwSignal<bool>,
     /// The user's choice for AI upscaling ("Skarpare bild"), remembered in the browser.
@@ -532,6 +542,7 @@ impl State {
             sharpen: RwSignal::new(true),
             upscale: RwSignal::new(true),
             ortho_available: RwSignal::new(false),
+            ortho_failed: RwSignal::new(Default::default()),
             ai_ok: RwSignal::new(false),
             ai_on: RwSignal::new(ai_choice()),
             left: RwSignal::new(String::new()),
@@ -674,8 +685,53 @@ fn pick(st: &State, lon: f64, lat: f64) -> Option<String> {
     })
 }
 
+/// Fetches a few tiles of an orthophoto layer; if every one fails with an HTTP error (the
+/// source answers 401/403/404/5xx), the layer is reported as failing.
+async fn probe_ortho(key: String, urls: Vec<String>) {
+    let mut statuses = Vec::new();
+    for url in &urls {
+        match gloo_net::http::Request::get(url).send().await {
+            Ok(r) if r.ok() => return,
+            Ok(r) => statuses.push(r.status()),
+            // A network error may be passing trouble; the tile-error count covers that.
+            Err(_) => return,
+        }
+    }
+    let list = statuses.iter().map(u16::to_string).collect::<Vec<_>>().join(", ");
+    mapview::report_ortho_failing(&key, format!("its tiles answer HTTP {list}"));
+}
+
 fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
+    // An orthophoto year whose tiles keep failing is taken out of the pickers (and a side
+    // showing it goes back to its default), so the page never shows a broken map.
+    mapview::on_ortho_failing(move |key, why| {
+        web_sys::console::warn_1(&format!("{key}: {why}; hiding it from the map choices").into());
+        st.ortho_failed.update(|f| {
+            f.insert(key.to_string());
+        });
+        if st.left.get_untracked() == key {
+            let first = st.areas.with_untracked(|a| a.first().map(|a| format!("s:{}", a.name)));
+            st.left.set(first.unwrap_or_else(|| Basemap::Osm.key().to_string()));
+        }
+        if st.right.get_untracked() == key {
+            st.right.set(Basemap::Satellite.key().to_string());
+        }
+    });
     let mv = Rc::new(MapView::new("map", START, START_ZOOM));
+    // When an orthophoto year is picked on either side, check that it still answers.
+    let probed = StoredValue::new(std::collections::HashSet::<String>::new());
+    let m = mv.clone();
+    Effect::new(move |_| {
+        for key in [st.left.get(), st.right.get()] {
+            let b = Basemap::from_key(&key);
+            if !b.is_ortho() || !probed.try_update_value(|p| p.insert(key.clone())).unwrap_or(false) {
+                continue;
+            }
+            let c = m.map.get_center();
+            let urls = mapview::ortho_probe_urls(b, c.lng(), c.lat(), m.map.get_zoom());
+            spawn_local(probe_ortho(key, urls));
+        }
+    });
 
     let on = |event: &str, f: Box<dyn FnMut(wasm_bindgen::JsValue)>| {
         let c = Closure::wrap(f);

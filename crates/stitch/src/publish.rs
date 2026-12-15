@@ -53,6 +53,15 @@ pub struct PublishArgs {
     /// `ortho-proxy` worker), e.g. `https://…/{year}/{z}/{x}/{y}.jpg`; `{year}` is 60 or 75.
     #[arg(long)]
     ortho_url: Option<String>,
+    /// Serve the orthophotos from our own PMTiles archives (`stitch ortho-tiles`) through the
+    /// worker at this base URL (e.g. `https://…workers.dev/`): one entry per layer listed in
+    /// `--ortho-layers`, with its actual flight years. Replaces `--ortho-url` and `--ortho`.
+    #[arg(long, conflicts_with = "ortho_url")]
+    ortho_pmtiles: Option<String>,
+    /// The archives' index written by `stitch ortho-tiles` (default
+    /// `<cache>/ortho-pmtiles/layers.json`).
+    #[arg(long)]
+    ortho_layers: Option<PathBuf>,
     /// Browser upscaler weights (`tools/sr`): copied to `models/sr.srw`, and stitched areas
     /// whose tiles end at `UPSCALE_FROM_ZOOM` get an `upscale` entry. Skipped if missing.
     #[arg(long, default_value_os_t = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/sr/sr.srw"))]
@@ -84,6 +93,24 @@ fn live_ortho_entry(url: &str, year: u16) -> serde_json::Value {
         "minzoom": 8,
         "maxzoom": 17,
         "attribution": format!("Historiska ortofoton {full} © Lantmäteriet, CC BY 4.0"),
+    })
+}
+
+/// maps.json entry for one of our own orthophoto archives, served by the worker's PMTiles
+/// route as 256 px WebP tiles.
+fn pmtiles_ortho_entry(base: &str, a: &crate::ortho::tiles::Archive) -> serde_json::Value {
+    let base = base.trim_end_matches('/');
+    let label = if a.colour { format!("Flygfoto {} (färg)", a.years) } else { format!("Flygfoto {}", a.years) };
+    json!({
+        "key": format!("ortho{}", a.key),
+        "label": label,
+        "years": a.years,
+        "tiles": format!("{base}/{}/{{z}}/{{x}}/{{y}}.webp", a.key),
+        "tile_size": 256,
+        "bounds": a.bounds,
+        "minzoom": a.minzoom,
+        "maxzoom": a.maxzoom,
+        "attribution": format!("Historiska ortofoton {} © Lantmäteriet, CC BY 4.0", a.years),
     })
 }
 
@@ -545,6 +572,16 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
         minzoom = minzoom.min(p.minzoom);
         maxzoom = maxzoom.max(p.maxzoom);
     }
+    if let Some(base) = &args.ortho_pmtiles {
+        let path = args.ortho_layers.clone().unwrap_or_else(|| cache.join("ortho-pmtiles/layers.json"));
+        let layers: Vec<crate::ortho::tiles::Archive> =
+            serde_json::from_slice(&std::fs::read(&path).with_context(|| format!("{} (run ortho-tiles first)", path.display()))?)?;
+        // In layers.json order, which is chronological.
+        for a in &layers {
+            let _ = std::fs::remove_dir_all(args.out.join(format!("maps/ortho{}", a.key)));
+            maps.push(pmtiles_ortho_entry(base, a));
+        }
+    }
     if let Some(url) = &args.ortho_url {
         for &year in &args.ortho {
             // Pre-rendered tiles from earlier runs would only take up space.
@@ -552,7 +589,7 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
             maps.push(live_ortho_entry(url, year));
         }
     }
-    for &year in args.ortho.iter().filter(|_| args.ortho_url.is_none()) {
+    for &year in args.ortho.iter().filter(|_| args.ortho_url.is_none() && args.ortho_pmtiles.is_none()) {
         if let Some(entry) = publish_ortho(cache, &args.out, year, &wanted, (minzoom, maxzoom, args.ortho_maxzoom.min(maxzoom)), args.ortho_quality).await? {
             maps.push(entry);
         }

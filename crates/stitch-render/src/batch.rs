@@ -21,11 +21,14 @@ pub struct RenderOptions {
     /// Where `tiles/` and `photometry.json` go (default: the area directory, which also
     /// holds the scans and masks).
     pub out: Option<PathBuf>,
+    /// Height model (`relief::Dem` file): the solution's transforms are sea-level ones and
+    /// ground points are corrected for relief.
+    pub relief: Option<PathBuf>,
 }
 
 impl Default for RenderOptions {
     fn default() -> Self {
-        Self { max_mem_gb: 6.0, upscaled: None, out: None }
+        Self { max_mem_gb: 6.0, upscaled: None, out: None, relief: None }
     }
 }
 
@@ -40,6 +43,8 @@ struct Entry<'a> {
     file: PathBuf,
     /// From an upscaled scan: already sharp, so not sharpened again.
     upscaled: bool,
+    /// Flying height (m above sea), for the relief correction.
+    altitude: f64,
 }
 
 /// Peak and current resident memory of this process (MB), from /proc.
@@ -121,7 +126,9 @@ pub fn render(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, zoom
     std::fs::create_dir_all(&scratch)?;
     let out = opts.out.as_deref().unwrap_or(area_dir);
     std::fs::create_dir_all(out)?;
-    let result = render_with(area_dir, out, opts.upscaled.as_deref(), &scratch, photos.len(), &placed, zmin, zmax, budget, started);
+    let dem = opts.relief.as_deref().map(relief::Dem::load).transpose()?.map(Arc::new);
+    let flat: std::collections::HashSet<&str> = solution.flat.iter().map(String::as_str).collect();
+    let result = render_with(area_dir, out, opts.upscaled.as_deref(), dem, &flat, &scratch, photos.len(), &placed, zmin, zmax, budget, started);
     let _ = std::fs::remove_dir_all(&scratch);
     result
 }
@@ -131,6 +138,8 @@ fn render_with(
     area_dir: &Path,
     out_dir: &Path,
     upscaled: Option<&Path>,
+    dem: Option<Arc<relief::Dem>>,
+    flat: &std::collections::HashSet<&str>,
     scratch: &Path,
     total_photos: usize,
     placed: &[(&StitchPhoto, Similarity)],
@@ -171,7 +180,9 @@ fn render_with(
                 return None;
             }
             let (ll, _) = footprint(&sim, pix.w, pix.h);
-            let entry = Entry { id: p.photo.bild_id.as_str(), sim, w: pix.w, h: pix.h, ll, file, upscaled: is_up };
+            // Photos a relief solution keeps flat get no relief correction (NaN altitude).
+            let altitude = if flat.contains(p.photo.bild_id.as_str()) { f64::NAN } else { relief::altitude(p) };
+            let entry = Entry { id: p.photo.bild_id.as_str(), sim, w: pix.w, h: pix.h, ll, file, upscaled: is_up, altitude };
             Some((entry, FlatField::photo_cells(&pix), star))
         })
         .collect();
@@ -228,7 +239,7 @@ fn render_with(
                 }
             };
             let f = LOW as f64;
-            Source::new(Similarity { a: e.sim.a * f, b: e.sim.b * f, ..e.sim }, Arc::new(thumb), 0.0)
+            Source::new(Similarity { a: e.sim.a * f, b: e.sim.b * f, ..e.sim }, Arc::new(thumb), 0.0).with_relief(dem.clone().filter(|_| e.altitude.is_finite()).map(|d| (d, e.altitude)))
         })
         .collect();
     let ov = overlaps(&thumbs);
@@ -347,7 +358,7 @@ fn render_with(
                 let mut p = load_cleaned(&e.file).map_err(|err| tracing::warn!("{err:#}")).ok()?;
                 p.normalise(&flat, min_range);
                 p.finish(&corr[k], stretch, !e.upscaled);
-                Some(Source::new(e.sim, Arc::new(p), 0.0))
+                Some(Source::new(e.sim, Arc::new(p), 0.0).with_relief(dem.clone().filter(|_| e.altitude.is_finite()).map(|d| (d, e.altitude))))
             })
             .collect();
         let index_zoom = INDEX_ZOOM.min(zmax).max(zc);

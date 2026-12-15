@@ -4,9 +4,13 @@ use crate::maplibre::{LngLatBounds, Map, NavigationControl, ScaleControl, js};
 use common::{Fit, Photo, Placement, sweref};
 use serde_json::{Value, json};
 use crate::sharpen::{Grid, Sharpener};
-use wasm_bindgen::JsCast;
+use wasm_bindgen::{JsCast, JsValue, prelude::Closure};
 use std::cell::Cell;
-use std::{cell::RefCell, collections::HashMap};
+use std::rc::Rc;
+use std::{
+    cell::RefCell,
+    collections::{HashMap, HashSet},
+};
 
 /// Photos are drawn as images only above this zoom (and only the nearest ones),
 /// otherwise only outlines are shown.
@@ -37,6 +41,8 @@ pub enum Basemap {
     Ortho1960,
     /// Reference year 1975.
     Ortho1975,
+    /// 1985–86 (our own archives only; the WMS never had it).
+    Ortho1985,
     /// Lantmäteriet's 1995 and 2001 orthophotos (black and white) and 2005 (colour, only the
     /// southern part of the coast); published site only.
     Ortho1995,
@@ -45,11 +51,12 @@ pub enum Basemap {
 }
 
 impl Basemap {
-    pub const ALL: [Basemap; 7] = [
+    pub const ALL: [Basemap; 8] = [
         Basemap::Osm,
         Basemap::Satellite,
         Basemap::Ortho1960,
         Basemap::Ortho1975,
+        Basemap::Ortho1985,
         Basemap::Ortho1995,
         Basemap::Ortho2001,
         Basemap::Ortho2005,
@@ -62,6 +69,7 @@ impl Basemap {
             Basemap::Satellite => "sat",
             Basemap::Ortho1960 => "ortho60",
             Basemap::Ortho1975 => "ortho75",
+            Basemap::Ortho1985 => "ortho85",
             Basemap::Ortho1995 => "ortho95",
             Basemap::Ortho2001 => "ortho01",
             Basemap::Ortho2005 => "ortho05",
@@ -73,6 +81,7 @@ impl Basemap {
         match self {
             Basemap::Ortho1960 => Some("1960"),
             Basemap::Ortho1975 => Some("1975"),
+            Basemap::Ortho1985 => Some("1985"),
             Basemap::Ortho1995 => Some("1995"),
             Basemap::Ortho2001 => Some("2001"),
             Basemap::Ortho2005 => Some("2005"),
@@ -90,6 +99,7 @@ impl Basemap {
             Basemap::Satellite => "Satellite (today)",
             Basemap::Ortho1960 => "Ortofoto 1960-tal",
             Basemap::Ortho1975 => "Ortofoto 1975",
+            Basemap::Ortho1985 => "Ortofoto 1985",
             Basemap::Ortho1995 => "Ortofoto 1995",
             Basemap::Ortho2001 => "Ortofoto 2001",
             Basemap::Ortho2005 => "Ortofoto 2005",
@@ -178,11 +188,69 @@ pub struct StaticTiles {
     pub minzoom: u8,
     pub maxzoom: u8,
     pub attribution: String,
+    /// The label `maps.json` gives, used when it states the exact flight years (our own
+    /// archives); otherwise the built-in one.
+    pub label: Option<String>,
 }
 
 thread_local! {
     /// On the published site the historical orthophotos are static tiles (no server proxy).
     static STATIC_ORTHO: RefCell<HashMap<&'static str, StaticTiles>> = Default::default();
+    /// Told when an orthophoto layer's tiles keep failing: its key and why.
+    static ORTHO_FAILING: RefCell<Option<FailingHook>> = Default::default();
+    /// Consecutive tile errors per orthophoto layer, and the layers already reported.
+    static ORTHO_ERRORS: RefCell<(HashMap<String, u32>, HashSet<String>)> = Default::default();
+}
+
+type FailingHook = Rc<dyn Fn(&str, String)>;
+
+/// Consecutive tile errors with an HTTP status (401/403/404/5xx: the source is gone or
+/// broken) before an orthophoto layer counts as failing...
+const FAILING_HTTP: u32 = 3;
+/// ...and without one (network trouble, which may pass).
+const FAILING_OTHER: u32 = 8;
+
+/// Calls `f(key, why)` once per orthophoto layer whose tiles keep failing.
+pub fn on_ortho_failing(f: impl Fn(&str, String) + 'static) {
+    ORTHO_FAILING.with(|c| *c.borrow_mut() = Some(Rc::new(f)));
+}
+
+/// Counts an orthophoto layer's tile errors on `map` and resets the count when a tile loads.
+fn watch_ortho(map: &Map) {
+    let get = |v: &JsValue, k: &str| js_sys::Reflect::get(v, &k.into()).ok().filter(|v| !v.is_undefined() && !v.is_null());
+    let source = move |e: &JsValue| get(e, "sourceId").and_then(|v| v.as_string()).filter(|s| s.starts_with("ortho"));
+    let on_error = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+        let Some(key) = source(&e) else { return };
+        let status = get(&e, "error").and_then(|err| get(&err, "status")).and_then(|s| s.as_f64()).map(|s| s as u32);
+        let failing = ORTHO_ERRORS.with(|c| {
+            let (counts, reported) = &mut *c.borrow_mut();
+            let n = counts.entry(key.clone()).or_default();
+            *n += 1;
+            let limit = if status.is_some_and(|s| s >= 400) { FAILING_HTTP } else { FAILING_OTHER };
+            (*n >= limit && reported.insert(key.clone())).then_some(*n)
+        });
+        if let Some(n) = failing {
+            let why = match status {
+                Some(s) => format!("{n} tiles in a row failed with HTTP {s}"),
+                None => format!("{n} tiles in a row failed to load"),
+            };
+            if let Some(f) = ORTHO_FAILING.with(|c| c.borrow().clone()) {
+                f(&key, why);
+            }
+        }
+    });
+    let on_data = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+        if let Some(key) = source(&e)
+            && get(&e, "tile").is_some()
+        {
+            ORTHO_ERRORS.with(|c| c.borrow_mut().0.remove(&key));
+        }
+    });
+    map.on("error", on_error.as_ref().unchecked_ref());
+    map.on("sourcedata", on_data.as_ref().unchecked_ref());
+    // The maps live as long as the page (comparison maps are few and short-lived).
+    on_error.forget();
+    on_data.forget();
 }
 
 /// Uses pre-rendered tiles for a historical basemap (`ortho60`/`ortho75`). Call before creating maps.
@@ -243,6 +311,40 @@ fn base_style(basemap: Option<Basemap>) -> Value {
     style
 }
 
+/// Reports an orthophoto layer as failing (once), e.g. after a failed probe.
+pub fn report_ortho_failing(key: &str, why: String) {
+    if ORTHO_ERRORS.with(|c| c.borrow_mut().1.insert(key.to_string()))
+        && let Some(f) = ORTHO_FAILING.with(|c| c.borrow().clone())
+    {
+        f(key, why);
+    }
+}
+
+/// URLs of three tiles of an orthophoto layer around `lon`, `lat` at about `zoom` (inside the
+/// layer's zoom range), for checking the layer still answers: MapLibre treats a 404 tile as
+/// simply missing and reports nothing.
+pub fn ortho_probe_urls(b: Basemap, lon: f64, lat: f64, zoom: f64) -> Vec<String> {
+    let origin = web_sys::window().and_then(|w| w.location().origin().ok()).unwrap_or_default();
+    let (template, minzoom, maxzoom, tile_size) = match STATIC_ORTHO.with(|s| s.borrow().get(b.key()).cloned()) {
+        Some(t) => (t.url, t.minzoom, t.maxzoom, t.tile_size),
+        None => (format!("{origin}/api/ortho/{}/{{z}}/{{x}}/{{y}}.jpg", &b.key()[5..]), 8, 19, 512),
+    };
+    // MapLibre asks a 512 px source for one zoom level less than the view.
+    let view = zoom.round() - if tile_size == 512 { 1.0 } else { 0.0 };
+    let z = (view.max(f64::from(minzoom)).min(f64::from(maxzoom))) as u32;
+    let n = f64::from(1u32 << z);
+    let x = ((lon + 180.0) / 360.0 * n) as u32;
+    let y = ((1.0 - lat.to_radians().tan().asinh() / std::f64::consts::PI) / 2.0 * n) as u32;
+    [(x, y), (x + 1, y), (x, y + 1)]
+        .map(|(x, y)| template.replace("{z}", &z.to_string()).replace("{x}", &x.to_string()).replace("{y}", &y.to_string()))
+        .into()
+}
+
+/// The published orthophoto's label from `maps.json`, when it states the exact years.
+pub fn static_label(b: Basemap) -> Option<String> {
+    STATIC_ORTHO.with(|s| s.borrow().get(b.key()).and_then(|t| t.label.clone()))
+}
+
 /// The published orthophoto's credit line from `maps.json`.
 pub fn static_attribution(b: Basemap) -> Option<String> {
     STATIC_ORTHO.with(|s| s.borrow().get(b.key()).map(|t| t.attribution.clone()))
@@ -264,6 +366,7 @@ impl MapView {
             // Credits are drawn by the page, for both sides of the comparison.
             "attributionControl": false
         })));
+        watch_ortho(&map);
         map.add_control(&NavigationControl::new(&js(&json!({ "visualizePitch": true }))), "top-right");
         map.add_control(&ScaleControl::new(&js(&json!({}))), "bottom-right");
         let sharpener = Sharpener::new(&map.get_canvas())
@@ -327,7 +430,9 @@ impl MapView {
                 }
                 let opts = js(&json!({ "style": style, "interactive": false, "attributionControl": false, "fadeDuration": 0 }));
                 let _ = js_sys::Reflect::set(&opts, &"container".into(), el);
-                *compare = Some((key, Map::new(&opts)));
+                let m = Map::new(&opts);
+                watch_ortho(&m);
+                *compare = Some((key, m));
             }
         }
         drop(compare);

@@ -28,6 +28,7 @@ pub mod frame;
 pub mod live;
 
 pub use batch::{RenderOptions, render};
+pub use engine::relief;
 
 use anyhow::{Context, Result, bail};
 use common::sweref;
@@ -443,20 +444,50 @@ struct Source {
     ll: [f64; 4],
     /// SWEREF bounding box of the usable area: min e, min n, max e, max n.
     grid: [f64; 4],
+    /// Height model and flying height (m above sea), if `sim` is a sea-level transform
+    /// whose ground points are to be corrected for relief (see `relief`).
+    relief: Option<(Arc<relief::Dem>, f64)>,
 }
 
 impl Source {
     fn new(sim: Similarity, pix: Arc<Pixels>, bias: f64) -> Self {
         let d = sim.a * sim.a + sim.b * sim.b;
         let (ll, grid) = footprint(&sim, pix.w, pix.h);
-        Self { pix, sim, ia: sim.a / d, ib: sim.b / d, scale: sim.scale(), bias, ll, grid }
+        Self { pix, sim, ia: sim.a / d, ib: sim.b / d, scale: sim.scale(), bias, ll, grid, relief: None }
     }
 
-    /// Ground -> pixel (same as `Similarity::invert`, with the division hoisted out).
+    /// Reads `sim` as a sea-level transform and corrects ground points for the terrain
+    /// height (the footprint stays the sea-level one, which contains the real one).
+    fn with_relief(mut self, relief: Option<(Arc<relief::Dem>, f64)>) -> Self {
+        self.relief = relief;
+        self
+    }
+
+    /// Ground -> pixel (`Similarity::invert` with the division hoisted out, plus the relief
+    /// displacement away from the image centre when there is a height model).
     #[inline]
     fn to_px(&self, e: f64, n: f64) -> (f64, f64) {
         let (de, dn) = (e - self.sim.tx, n - self.sim.ty);
-        (self.ia * de + self.ib * dn, self.ib * de - self.ia * dn)
+        let (x, y) = (self.ia * de + self.ib * dn, self.ib * de - self.ia * dn);
+        match &self.relief {
+            Some((dem, altitude)) => {
+                let k = altitude / (altitude - dem.height(e, n).min(altitude * 0.5));
+                let (cx, cy) = (self.pix.w as f64 / 2.0, self.pix.h as f64 / 2.0);
+                // Relief never pushes a point into the plate's fading rim (margin, alpha ramp and
+                // frame margin): on high ground a plate really shows less than its sea-level
+                // footprint, but where no other plate takes over, a slightly misplaced rim (as
+                // without relief) beats a gap. vg-1935: 0.06% of the map's coverage lost
+                // without this.
+                let (dx, dy) = (x - cx, y - cy);
+                let keep = |d: f64, half: f64| {
+                    let inner = half - self.pix.margin - self.pix.alpha_ramp - FRAME_MARGIN;
+                    if d.abs() * k <= inner { k } else { (inner / d.abs()).max(1.0) }
+                };
+                let k = k.min(keep(dx, cx)).min(keep(dy, cy));
+                (cx + dx * k, cy + dy * k)
+            }
+            None => (x, y),
+        }
     }
 
     /// Ground distance (metres) from the plate core, 0 inside it.

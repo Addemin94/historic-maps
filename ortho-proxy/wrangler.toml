@@ -1,8 +1,15 @@
-# Cloudflare Worker serving Lantmäteriet's historical orthophotos (1960, 1975) as XYZ tiles
-# for the published site, so the viewer gets full resolution without shipping credentials.
+# Cloudflare Worker serving Lantmäteriet's historical orthophotos as XYZ tiles for the
+# published site: our own PMTiles archives (`stitch ortho-tiles`, release assets) and, until
+# it is retired, Lantmäteriet's WMS with credentials that never reach the viewer.
 # Deploy: `npx wrangler deploy` here; credentials once with
 # `npx wrangler secret put LM_USER` and `npx wrangler secret put LM_PASS`.
 name = "historic-maps-ortho"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+
+[vars]
+# Where `{key}.pmtiles` live (e.g. a GitHub release download URL ending in "/"); empty = WMS only.
+PMTILES_BASE = ""
+# Bump when the archives are replaced, so cached directories and tiles aren't reused.
+PMTILES_VERSION = "1"

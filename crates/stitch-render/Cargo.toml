@@ -13,6 +13,13 @@ anyhow = "1"
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
 rayon = "1"
 tracing = "0.1"
+# `crosscheck` on the GPU (Vulkan compute).
+wgpu = { version = "=27.0.1", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"], optional = true }
+pollster = { version = "=0.4.0", optional = true }
+bytemuck = { version = "=1.25.2", optional = true }
+
+[features]
+gpu = ["dep:wgpu", "dep:pollster", "dep:bytemuck"]
 
 [dev-dependencies]
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }

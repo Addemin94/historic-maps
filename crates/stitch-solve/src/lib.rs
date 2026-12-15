@@ -40,6 +40,7 @@ use engine::stitch::{Anchor, PairMatch, Similarity, Solution, StitchPhoto};
 use std::collections::{BTreeMap, BinaryHeap, HashMap, HashSet};
 use tracing::{debug, info, warn};
 
+#[derive(Clone)]
 pub struct SolveOptions {
     /// Bild id of the photo to grow the map from; `None` picks the best anchor.
     pub root: Option<String>,
@@ -52,11 +53,15 @@ pub struct SolveOptions {
     /// match's ncc) relative to one pair-correspondence equation. `0` ignores anchors
     /// except for picking and placing the root.
     pub anchor_weight: f64,
+    /// How far (relative) an anchor's scale may be from what the matches and the group's
+    /// other anchors imply before it counts as a failed registration (see
+    /// `calibrate_scales`).
+    pub anchor_scale_tolerance: f64,
 }
 
 impl Default for SolveOptions {
     fn default() -> Self {
-        Self { root: None, bootstrap: false, anchor_weight: 0.05 }
+        Self { root: None, bootstrap: false, anchor_weight: 0.05, anchor_scale_tolerance: ANCHOR_SCALE_TOLERANCE }
     }
 }
 
@@ -105,7 +110,7 @@ const SCALE_PRIOR_WEIGHT: f64 = 0.1;
 const SCALE_PRIOR_MIN_ANCHORS: usize = 5;
 /// An anchor whose scale is further than this from what the matches and the other anchors
 /// of its group imply is a failed registration (often half the true scale) and is ignored.
-const ANCHOR_SCALE_TOLERANCE: f64 = 0.2;
+pub const ANCHOR_SCALE_TOLERANCE: f64 = 0.2;
 /// Tiny pull of every photo towards its initial estimate, so that a photo whose
 /// constraints happen to be degenerate can't make the system singular.
 const RIDGE: f64 = 1e-10;
@@ -225,7 +230,7 @@ pub fn solve(photos: &[StitchPhoto], pairs: &[PairMatch], anchors: &[Anchor], op
         let s = Similarity::from_placement(&Placement::new(&photo, 1.0, 0.0), sp.width, sp.height);
         frames[i].params(&s, origin)
     };
-    let (scale_ok, scale_target) = calibrate_scales(&model, &comp, &|i| raw_estimate(&model.frames, i));
+    let (scale_ok, scale_target) = calibrate_scales(&model, &comp, &|i| raw_estimate(&model.frames, i), opts.anchor_scale_tolerance);
     let bad_scale = scale_ok.iter().filter(|&&ok| !ok).count();
     if bad_scale > 0 {
         info!("{bad_scale} anchors ignored for an implausible scale");
@@ -548,7 +553,7 @@ pub fn solve(photos: &[StitchPhoto], pairs: &[PairMatch], anchors: &[Anchor], op
         components.push(members.iter().map(|&i| photos[i].photo.bild_id.clone()).collect());
     }
     components.sort_by_key(|c| std::cmp::Reverse(c.len()));
-    Solution { transforms, root: root_id.clone(), rejected_pairs: rejected, rms_m, excluded, components }
+    Solution { transforms, root: root_id.clone(), rejected_pairs: rejected, rms_m, excluded, components, relief: None, flat: Vec::new() }
 }
 
 /// Relative scales of all photos from the matches alone (each group grown from its best
@@ -562,7 +567,7 @@ pub fn solve(photos: &[StitchPhoto], pairs: &[PairMatch], anchors: &[Anchor], op
 /// its bad matches, shrinks with it. On vg-1935 a 2,566-photo block collapsed to 0.1 m/px
 /// that way and was lost. Rejecting such anchors and pulling every photo weakly towards its
 /// expected scale (`SCALE_PRIOR_WEIGHT`) prevents that.
-fn calibrate_scales(model: &Model, comp: &[usize], raw: &dyn Fn(usize) -> V4) -> (Vec<bool>, Vec<Option<f64>>) {
+fn calibrate_scales(model: &Model, comp: &[usize], raw: &dyn Fn(usize) -> V4, tolerance: f64) -> (Vec<bool>, Vec<Option<f64>>) {
     let n = comp.len();
     let ncomp = comp.iter().max().map_or(0, |&c| c + 1);
     let mut anchored = vec![false; ncomp];
@@ -595,7 +600,7 @@ fn calibrate_scales(model: &Model, comp: &[usize], raw: &dyn Fn(usize) -> V4) ->
         }
         let m = median(rs.iter().map(|r| r.1).collect());
         for &(k, r) in rs {
-            ok[k] = (r / m - 1.0).abs() <= ANCHOR_SCALE_TOLERANCE;
+            ok[k] = (r / m - 1.0).abs() <= tolerance;
         }
         let good: Vec<f64> = rs.iter().filter(|r| ok[r.0]).map(|r| r.1).collect();
         if good.len() >= SCALE_PRIOR_MIN_ANCHORS {

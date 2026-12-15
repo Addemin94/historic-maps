@@ -133,6 +133,14 @@ pub struct Solution {
     /// Placed photos grouped by the accepted matches joining them (bild ids), largest first.
     #[serde(default)]
     pub components: Vec<Vec<String>>,
+    /// Height model the transforms were solved with (`relief`): they are then sea-level
+    /// transforms, which `render` corrects for the terrain with the same model.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relief: Option<std::path::PathBuf>,
+    /// With `relief`: photos whose transforms are flat ones all the same, used without the
+    /// relief correction (placements only a flat solve could make, see `stitch solve`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub flat: Vec<String>,
 }
 
 /// Puts `p` where `s` says (centre, short side, rotation and aspect of a `w` x `h` image).

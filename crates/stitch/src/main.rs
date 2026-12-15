@@ -6,6 +6,7 @@
 //! cargo run --release -p stitch -- all --area tjorn-1929 --bbox 11.45,57.95,11.85,58.15 --years 1900-1929
 //! ```
 
+mod ortho;
 mod publish;
 
 use anyhow::{Context, Result, bail};
@@ -70,6 +71,10 @@ enum Cmd {
     /// Write the static viewer site's map data: areas' tiles as WebP, photo indexes,
     /// historical orthophotos for the same tiles, and `maps.json`.
     Publish(publish::PublishArgs),
+    /// Download Lantmäteriet's historical orthophotos (COGs) covering an area.
+    OrthoFetch(ortho::FetchArgs),
+    /// Turn the downloaded orthophotos into one web-mercator PMTiles archive per layer.
+    OrthoTiles(ortho::tiles::TilesArgs),
     /// All of the above.
     All {
         #[command(flatten)]
@@ -178,6 +183,10 @@ struct SolveArgs {
     /// anchors place (for solving before there are anchors).
     #[arg(long)]
     bootstrap: bool,
+    /// Height model (DEM1 file, see `engine::relief`): solve for sea-level transforms that
+    /// `render` corrects for terrain relief.
+    #[arg(long)]
+    relief: Option<PathBuf>,
 }
 
 #[derive(Args)]
@@ -193,6 +202,15 @@ struct CrosscheckArgs {
     /// Only check these plates (comma-separated) and keep the other masks.
     #[arg(long, value_delimiter = ',')]
     only: Vec<String>,
+    /// Write the masks here instead of `<area>/crosscheck`.
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Scratch directory for the contrast cache (default: inside the area).
+    #[arg(long)]
+    scratch: Option<PathBuf>,
+    /// Align on the GPU (Vulkan; needs the `gpu` feature, falls back to the CPU).
+    #[arg(long)]
+    gpu: bool,
 }
 
 #[derive(Args)]
@@ -217,6 +235,10 @@ struct RenderArgs {
     /// come from --area.
     #[arg(long)]
     out_area: Option<String>,
+    /// Height model (DEM1 file, see `engine::relief`) to correct for terrain relief with
+    /// (default: the one the solution was solved with, if any).
+    #[arg(long)]
+    relief: Option<PathBuf>,
 }
 
 fn default_cache() -> PathBuf {
@@ -1040,8 +1062,12 @@ fn solve(cache: &Path, args: &SolveArgs) -> Result<Solution> {
         root: args.root.clone().filter(|r| !out.contains(r.as_str())),
         anchor_weight: args.anchor_weight,
         bootstrap: args.bootstrap,
+        ..Default::default()
     };
     let mut sol = stitch_solve::solve(&photos, &pairs, &anchors, &opts);
+    if let Some(path) = &args.relief {
+        sol = solve_relief(path, &photos, &pairs, &anchors, &opts, sol)?;
+    }
     let n_auto = excluded.iter().filter(|(_, r)| r.starts_with(AUTO_REASON_PREFIX)).count();
     tracing::info!("left out {} skipped and {n_auto} auto-flagged photos", excluded.len() - n_auto);
     sol.excluded.extend(excluded);
@@ -1057,12 +1083,152 @@ fn solve(cache: &Path, args: &SolveArgs) -> Result<Solution> {
     Ok(sol)
 }
 
+/// Solve rounds with relief: pair matches and anchors converted to sea-level image
+/// coordinates (see `engine::relief`), ground positions from the previous round.
+const RELIEF_ROUNDS: usize = 2;
+/// A photo the relief solve puts further than this from the flat solve's placement (at its
+/// centre or a corner, comparing its best flat fit over the terrain) keeps the flat one (see
+/// `solve_relief`). vg-1935: 556 photos, mostly a weakly anchored block of 1932 strips east
+/// of Göteborg, moved 50-500 m, away from their anchors (median 76 m from them, 21 m flat);
+/// others along the open-sea edge turned enough to pull the map's edge in.
+const RELIEF_MAX_SHIFT_M: f64 = 40.0;
+/// Anchor scale gate in the relief rounds (see `solve_relief`).
+const RELIEF_ANCHOR_SCALE_TOLERANCE: f64 = 0.4;
+
+/// Re-solves for sea-level transforms, starting from the flat solution `flat`. Photos that
+/// only the flat solve could place, that the relief solve relocated, or on the map's outer
+/// edge keep the flat placement (listed in `Solution::flat`, rendered without relief): tighter residuals move a few photos across the robust
+/// gates in both directions (vg-1935: 342 lost, 79 gained), and the flat placement is no
+/// worse than the map without relief.
+fn solve_relief(
+    path: &Path,
+    photos: &[StitchPhoto],
+    pairs: &[PairMatch],
+    anchors: &[Anchor],
+    opts: &stitch_solve::SolveOptions,
+    flat: Solution,
+) -> Result<Solution> {
+    use engine::relief::{Camera, Dem};
+    let dem = Dem::load(path)?;
+    // The scales grown through the network for the anchor check spread wider with
+    // sea-level matches (vg-1935: 20% of anchors off by more than ±12%, against ±8% flat),
+    // so the default 20% gate dropped ~370 good anchors; 40% still catches a registration
+    // locked onto half the scale.
+    let opts = &stitch_solve::SolveOptions { anchor_scale_tolerance: RELIEF_ANCHOR_SCALE_TOLERANCE, ..opts.clone() };
+    let cams: HashMap<&str, (Camera, u32, u32)> = photos.iter().map(|p| (p.photo.bild_id.as_str(), (Camera::of(p), p.width, p.height))).collect();
+    let anchors: Vec<Anchor> = anchors
+        .iter()
+        .filter_map(|a| {
+            let (cam, w, h) = cams.get(a.bild_id.as_str())?;
+            Some(Anchor { transform: cam.sea_level_transform(&a.transform, *w, *h, &dem), ..a.clone() })
+        })
+        .collect();
+    let mut ground = flat.clone();
+    let mut sea_level = false;
+    for round in 1..=RELIEF_ROUNDS {
+        let converted: Vec<PairMatch> = pairs
+            .par_iter()
+            .map(|m| {
+                let mut m = m.clone();
+                // Each side on its own: a photo the previous round couldn't place keeps its
+                // pixel coordinates, its partner's still get converted.
+                let side = |id: &str| Some((cams.get(id)?.0, ground.transforms.get(id)?));
+                let (a, b) = (side(&m.a), side(&m.b));
+                for p in &mut m.points {
+                    if let Some((cam, t)) = a {
+                        (p[0], p[1]) = cam.to_sea_level(t, sea_level, &dem, p[0], p[1]);
+                    }
+                    if let Some((cam, t)) = b {
+                        (p[2], p[3]) = cam.to_sea_level(t, sea_level, &dem, p[2], p[3]);
+                    }
+                }
+                m
+            })
+            .collect();
+        ground = stitch_solve::solve(photos, &converted, &anchors, opts);
+        sea_level = true;
+        tracing::info!("relief round {round}: placed {} photos (rms {:.1} m, {} pairs rejected)", ground.transforms.len(), ground.rms_m, ground.rejected_pairs.len());
+    }
+    let mut sol = ground;
+    let edge = outer_edge_photos(photos, &flat);
+    let (mut kept, mut moved) = (0, 0);
+    for (id, t) in &flat.transforms {
+        let Some((cam, w, h)) = cams.get(id.as_str()) else { continue };
+        // On the outer edge of the map nothing else can make up for a plate that moved, so
+        // these keep the flat placement and the map's outline stays exactly as it was.
+        let on_edge = edge.contains(id.as_str());
+        // Compared like with like (the relief placement's best flat fit over its terrain
+        // against the flat solve's), a photo should only move by the flat model's errors;
+        // one that moved further at its centre or a corner was relocated, not corrected.
+        let relocated = sol.transforms.get(id).is_some_and(|r| {
+            let (local, _, _) = cam.local_transform(r, *w, *h, &dem);
+            let (w, h) = (*w as f64, *h as f64);
+            [(cam.cx, cam.cy), (0.0, 0.0), (w, 0.0), (0.0, h), (w, h)].iter().any(|&(x, y)| {
+                let (a, b) = (t.apply(x, y), local.apply(x, y));
+                (a.0 - b.0).hypot(a.1 - b.1) > RELIEF_MAX_SHIFT_M
+            })
+        });
+        let missing = !sol.transforms.contains_key(id);
+        if relocated || on_edge || missing {
+            sol.transforms.insert(id.clone(), *t);
+            sol.flat.push(id.clone());
+            sol.excluded.retain(|(x, _)| x != id);
+            if missing { kept += 1 } else { moved += 1 }
+        }
+    }
+    tracing::info!(
+        "relief: kept the flat placement of {kept} photos the relief solve left out and {moved} it moved more than {RELIEF_MAX_SHIFT_M} m or that are on the map's outer edge ({} edge photos)",
+        edge.len()
+    );
+    sol.relief = Some(std::path::absolute(path)?);
+    Ok(sol)
+}
+
+/// Photos with part of their usable area (inside the renderer's 1.5% margin, sampled on a
+/// grid) that no other placed photo covers: the outer edge of the map.
+fn outer_edge_photos<'a>(photos: &'a [StitchPhoto], sol: &Solution) -> std::collections::HashSet<&'a str> {
+    const GRID: usize = 24;
+    const MARGIN: f64 = 0.015;
+    const COVERED: f64 = 0.04;
+    let placed: Vec<(&StitchPhoto, &Similarity)> = photos.iter().filter_map(|p| Some((p, sol.transforms.get(&p.photo.bild_id)?))).collect();
+    let bbox = |p: &StitchPhoto, t: &Similarity| {
+        let (w, h) = (p.width as f64, p.height as f64);
+        [(0.0, 0.0), (w, 0.0), (0.0, h), (w, h)].iter().map(|&(x, y)| t.apply(x, y)).fold([f64::MAX, f64::MAX, f64::MIN, f64::MIN], |b, (e, n)| {
+            [b[0].min(e), b[1].min(n), b[2].max(e), b[3].max(n)]
+        })
+    };
+    let boxes: Vec<[f64; 4]> = placed.iter().map(|(p, t)| bbox(p, t)).collect();
+    placed
+        .par_iter()
+        .enumerate()
+        .filter(|&(k, (p, t))| {
+            let b = boxes[k];
+            let others: Vec<usize> =
+                (0..placed.len()).filter(|&j| j != k && boxes[j][0] < b[2] && b[0] < boxes[j][2] && boxes[j][1] < b[3] && b[1] < boxes[j][3]).collect();
+            (0..GRID * GRID).any(|g| {
+                let f = |i: usize| MARGIN + (1.0 - 2.0 * MARGIN) * i as f64 / (GRID - 1) as f64;
+                let (e, n) = t.apply(f(g % GRID) * p.width as f64, f(g / GRID) * p.height as f64);
+                !others.iter().any(|&j| {
+                    let (q, s) = placed[j];
+                    // Only where the renderer shows it at full strength (inside its margin and
+                    // fade-out ramp: 1.5% + 2.5% of the short side).
+                    let (x, y) = s.invert(e, n);
+                    let m = COVERED * q.width.min(q.height) as f64;
+                    x >= m && y >= m && x <= q.width as f64 - m && y <= q.height as f64 - m
+                })
+            })
+        })
+        .map(|(_, (p, _))| p.photo.bild_id.as_str())
+        .collect()
+}
+
 fn crosscheck(cache: &Path, args: &CrosscheckArgs) -> Result<()> {
     let dir = area_dir(cache, &args.area.area)?;
     let photos = load_photos(&dir)?;
     let sol: Solution = read_json(&dir.join("solution.json")).context("run `stitch solve` first")?;
     let debug = args.debug.as_deref().map(|d| (d, args.ids.as_slice()));
-    let s = stitch_render::crosscheck::crosscheck(&dir, &photos, &sol, debug, &args.only)?;
+    let opts = stitch_render::crosscheck::CrosscheckOptions { debug, only: &args.only, out: args.out.clone(), scratch: args.scratch.clone(), gpu: args.gpu };
+    let s = stitch_render::crosscheck::crosscheck(&dir, &photos, &sol, &opts)?;
     tracing::info!(
         "{} of {} plates have damage; masked fraction p90 {:.2}%, p99 {:.2}%, max {:.1}%",
         s.masked_plates,
@@ -1101,7 +1267,7 @@ fn render(cache: &Path, args: &RenderArgs) -> Result<()> {
         write_json(&out.join("photos.json"), &photos)?;
         write_json(&out.join("solution.json"), &sol)?;
     }
-    let opts = stitch_render::RenderOptions { max_mem_gb: args.max_mem_gb, upscaled: args.upscaled.clone(), out: out.clone() };
+    let opts = stitch_render::RenderOptions { max_mem_gb: args.max_mem_gb, upscaled: args.upscaled.clone(), out: out.clone(), relief: args.relief.clone().or_else(|| sol.relief.clone()) };
     let stats = stitch_render::render(&dir, &photos, &sol, z0..=z1, &opts)?;
     tracing::info!("wrote {} tiles", stats.tiles);
     photo_index(cache, args.out_area.as_deref().unwrap_or(&args.area.area))
@@ -1127,10 +1293,22 @@ fn photo_index(cache: &Path, area: &str) -> Result<()> {
     let dir = area_dir(cache, area)?;
     let photos = load_photos(&dir)?;
     let sol: Solution = read_json(&dir.join("solution.json")).context("run `stitch solve` first")?;
-    let index: Vec<IndexPhoto> = photos
+    // With relief the transforms are sea-level ones; the viewer gets each photo's best flat
+    // transform over its real terrain instead (with how far that is from the truth).
+    let dem = sol.relief.as_deref().map(engine::relief::Dem::load).transpose()?;
+    let index: Vec<(IndexPhoto, Option<(f64, f64)>)> = photos
         .par_iter()
         .filter_map(|sp| {
-            let t = sol.transforms.get(&sp.photo.bild_id)?;
+            let sea = sol.transforms.get(&sp.photo.bild_id)?;
+            let flat = sol.flat.iter().any(|f| f == &sp.photo.bild_id);
+            let (t, misfit) = match &dem {
+                Some(dem) if !flat => {
+                    let (t, rms, max) = engine::relief::Camera::of(sp).local_transform(sea, sp.width, sp.height, dem);
+                    (t, Some((rms, max)))
+                }
+                _ => (*sea, None),
+            };
+            let t = &t;
             let orig = image::open(cache.join("img").join(format!("{}.jpg", sp.photo.bild_id))).ok()?.to_luma8();
             let [x0, x1, y0, y1] = engine::mosaic::trim_box(&orig);
             if (x1 - x0, y1 - y0) != (sp.width, sp.height) {
@@ -1138,15 +1316,32 @@ fn photo_index(cache: &Path, area: &str) -> Result<()> {
                 return None;
             }
             let round = |v: f64| (v * 1e6).round() / 1e6;
-            Some(IndexPhoto {
+            Some((IndexPhoto {
                 id: sp.photo.bild_id.clone(),
                 year: sp.photo.year,
                 crop: [x0, y0, sp.width, sp.height],
                 orig: [orig.width(), orig.height()],
                 t: [round(t.a), round(t.b), (t.tx * 100.0).round() / 100.0, (t.ty * 100.0).round() / 100.0],
-            })
+            }, misfit))
         })
         .collect();
+    let mut misfits: Vec<(f64, f64)> = index.iter().filter_map(|i| i.1).collect();
+    if !misfits.is_empty() {
+        let q = |v: &mut Vec<f64>, f: f64| {
+            v.sort_by(f64::total_cmp);
+            v[((v.len() - 1) as f64 * f) as usize]
+        };
+        let (mut rms, mut max): (Vec<f64>, Vec<f64>) = misfits.drain(..).unzip();
+        tracing::info!(
+            "photo index with relief: flat transforms off the terrain by RMS median {:.1} m (p90 {:.1}), worst point median {:.1} m (p90 {:.1}, max {:.1})",
+            q(&mut rms, 0.5),
+            q(&mut rms, 0.9),
+            q(&mut max, 0.5),
+            q(&mut max, 0.9),
+            q(&mut max, 1.0)
+        );
+    }
+    let index: Vec<IndexPhoto> = index.into_iter().map(|i| i.0).collect();
     let path = dir.join("photo-index.json");
     std::fs::write(&path, serde_json::to_vec(&index)?)?;
     tracing::info!("photo index: {} photos, {} kB", index.len(), std::fs::metadata(&path)?.len() / 1024);
@@ -1166,6 +1361,8 @@ async fn main() -> Result<()> {
         Cmd::Anchor(a) => anchor(&cache, &a).await,
         Cmd::Download(a) => download(&cache, &a).await,
         Cmd::Publish(a) => publish::publish(&cache, &a).await,
+        Cmd::OrthoFetch(a) => ortho::fetch(&cache, &a).await,
+        Cmd::OrthoTiles(a) => tokio::task::block_in_place(|| ortho::tiles::run(&cache, &a)),
         Cmd::Match(a) => tokio::task::block_in_place(|| match_all(&cache, &a)),
         Cmd::Qa(a) => tokio::task::block_in_place(|| qa(&cache, &a)),
         Cmd::Solve(a) => tokio::task::block_in_place(|| solve(&cache, &a)).map(drop),
@@ -1179,8 +1376,8 @@ async fn main() -> Result<()> {
                 // qa first: match uses its defect masks.
                 qa(&cache, &area)?;
                 match_all(&cache, &area)?;
-                solve(&cache, &SolveArgs { area: AreaArgs { area: area.area.clone() }, root, anchor_weight, bootstrap: false })?;
-                render(&cache, &RenderArgs { area, zoom, max_mem_gb: stitch_render::RenderOptions::default().max_mem_gb, upscaled: None, photos_in: None, out_area: None })
+                solve(&cache, &SolveArgs { area: AreaArgs { area: area.area.clone() }, root, anchor_weight, bootstrap: false, relief: None })?;
+                render(&cache, &RenderArgs { area, zoom, max_mem_gb: stitch_render::RenderOptions::default().max_mem_gb, upscaled: None, photos_in: None, out_area: None, relief: None })
             })
         }
     }

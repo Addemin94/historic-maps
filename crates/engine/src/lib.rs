@@ -5,5 +5,6 @@
 pub mod mosaic;
 pub mod stitch;
 pub mod register;
+pub mod relief;
 pub mod store;
 pub mod upstream;

@@ -41,6 +41,26 @@
 //! flights of the same year (a ship that moved, a field that was mown) can be masked on one
 //! plate; a neighbour that shows the spot is used there.
 
+#[cfg(feature = "gpu")]
+mod gpu;
+/// Stand-in without the `gpu` feature: never available.
+#[cfg(not(feature = "gpu"))]
+mod gpu {
+    pub struct Gpu {
+        pub name: String,
+    }
+
+    impl Gpu {
+        pub fn new() -> anyhow::Result<Self> {
+            anyhow::bail!("built without the `gpu` feature")
+        }
+
+        pub fn votes(&self, _: &super::Plate, _: &[Option<Vec<usize>>], _: &[[Vec<f32>; 3]]) -> anyhow::Result<super::Votes> {
+            unreachable!()
+        }
+    }
+}
+
 use crate::{MARGIN, frame, load_defects};
 use anyhow::{Context, Result};
 use engine::stitch::{Similarity, Solution, StitchPhoto};
@@ -48,7 +68,7 @@ use image::{GrayImage, Luma, Rgb, RgbImage};
 use rayon::prelude::*;
 use std::{
     path::{Path, PathBuf},
-    sync::atomic::{AtomicUsize, Ordering},
+    sync::atomic::{AtomicU64, AtomicUsize, Ordering},
 };
 
 /// Directory (inside the area) of the masks written here.
@@ -117,6 +137,27 @@ struct Plate {
 struct Lines {
     /// Sample offsets per direction.
     dirs: Vec<Vec<(isize, isize)>>,
+    /// Largest offset in any direction: the border `Padded` needs.
+    half: usize,
+}
+
+/// Values with a NaN border of `pad` on every side, so `Lines` can sample past the edge
+/// without bounds checks (out-of-image samples are skipped like NaN ones).
+struct Padded {
+    v: Vec<f32>,
+    pw: usize,
+    pad: usize,
+}
+
+impl Padded {
+    fn new(v: &[f32], w: usize, h: usize, pad: usize) -> Self {
+        let pw = w + 2 * pad;
+        let mut out = vec![f32::NAN; pw * (h + 2 * pad)];
+        for y in 0..h {
+            out[(y + pad) * pw + pad..][..w].copy_from_slice(&v[y * w..][..w]);
+        }
+        Self { v: out, pw, pad }
+    }
 }
 
 impl Lines {
@@ -128,21 +169,20 @@ impl Lines {
                 (-half..=half).step_by(2).map(|s| ((s as f64 * a.cos()).round() as isize, (s as f64 * a.sin()).round() as isize)).collect()
             })
             .collect();
-        Self { dirs }
+        Self { dirs, half: half as usize }
     }
 
-    /// Mean of `v` along direction `k` through (x, y), if most samples are there.
-    fn at(&self, v: &[f32], w: usize, h: usize, x: isize, y: isize, k: usize) -> Option<f32> {
+    /// Mean of `v` along direction `k` through (x, y), if most samples are there. (x, y)
+    /// may lie up to `v.pad - half` outside the image.
+    fn at(&self, v: &Padded, x: isize, y: isize, k: usize) -> Option<f32> {
         let (mut sum, mut n) = (0.0, 0);
         let d = &self.dirs[k];
+        let c = (y + v.pad as isize) * v.pw as isize + x + v.pad as isize;
         for &(dx, dy) in d {
-            let (sx, sy) = (x + dx, y + dy);
-            if sx >= 0 && sy >= 0 && sx < w as isize && sy < h as isize {
-                let s = v[sy as usize * w + sx as usize];
-                if !s.is_nan() {
-                    sum += s;
-                    n += 1;
-                }
+            let s = v.v[(c + dy * v.pw as isize + dx) as usize];
+            if !s.is_nan() {
+                sum += s;
+                n += 1;
             }
         }
         (n * 10 >= d.len() * 7).then(|| sum / n as f32)
@@ -214,15 +254,35 @@ impl Plate {
         let (w, h) = (self.w, self.h);
         let lines = Lines::new(self.sim.scale());
         let masked: Vec<f32> = self.fine.iter().zip(&self.valid).map(|(&f, &v)| if v { f } else { f32::NAN }).collect();
+        let masked = Padded::new(&masked, w, h, lines.half);
         (self.line, self.line_dir) = (vec![0.0; w * h], vec![0u8; w * h]);
+        // A row at a time: for a direction, every pixel of the row samples the same offsets,
+        // so the sums run along the row (each pixel still adds its samples in order).
+        let (mut sum, mut cnt, mut best) = (vec![0.0f32; w], vec![0u32; w], vec![f32::NAN; w]);
+        let need = |len: usize| (len * 7).div_ceil(10) as u32;
         for y in 0..h {
-            for x in 0..w {
-                if let Some((k, l)) = (0..LINE_DIRS)
-                    .filter_map(|k| Some((k, lines.at(&masked, w, h, x as isize, y as isize, k)?)))
-                    .max_by(|a, b| a.1.abs().total_cmp(&b.1.abs()))
-                {
-                    self.line[y * w + x] = l;
-                    self.line_dir[y * w + x] = k as u8;
+            best.fill(f32::NAN);
+            for (k, d) in lines.dirs.iter().enumerate() {
+                sum.fill(0.0);
+                cnt.fill(0);
+                for &(dx, dy) in d {
+                    let start = (y as isize + dy + masked.pad as isize) as usize * masked.pw + (dx + masked.pad as isize) as usize;
+                    for ((s, c), &v) in sum.iter_mut().zip(cnt.iter_mut()).zip(&masked.v[start..start + w]) {
+                        let ok = !v.is_nan();
+                        *s += if ok { v } else { 0.0 };
+                        *c += ok as u32;
+                    }
+                }
+                // The strongest direction; the last one wins ties (as `max_by` did).
+                for x in 0..w {
+                    if cnt[x] >= need(d.len()) {
+                        let l = sum[x] / cnt[x] as f32;
+                        if best[x].is_nan() || l.abs().total_cmp(&best[x].abs()) != std::cmp::Ordering::Less {
+                            best[x] = l;
+                            self.line[y * w + x] = l;
+                            self.line_dir[y * w + x] = k as u8;
+                        }
+                    }
                 }
             }
         }
@@ -274,48 +334,90 @@ impl Plate {
         out
     }
 
-    /// Aligns warped values block by block (see the module docs).
-    fn align(&self, warped: &[Vec<f32>; 3]) -> [Vec<f32>; 3] {
-        let s = (SHIFT_M / self.sim.scale()).ceil() as isize;
-        let (bw, bh) = (self.w.div_ceil(BLOCK), self.h.div_ceil(BLOCK));
-        let wf = &warped[0];
-        let at = |v: &[f32], x: isize, y: isize| if x < 0 || y < 0 || x >= self.w as isize || y >= self.h as isize { f32::NAN } else { v[y as usize * self.w + x as usize] };
-        let shifts: Vec<Option<(isize, isize)>> = (0..bw * bh)
-            .map(|b| {
-                let (x0, y0) = ((b % bw) * BLOCK, (b / bw) * BLOCK);
-                let pts: Vec<(usize, usize)> = (y0..(y0 + BLOCK).min(self.h))
-                    .step_by(2)
-                    .flat_map(|y| (x0..(x0 + BLOCK).min(self.w)).step_by(2).map(move |x| (x, y)))
-                    .filter(|&(x, y)| self.valid[y * self.w + x])
-                    .collect();
-                if pts.len() < BLOCK * BLOCK / 8 {
-                    return None;
-                }
-                let mut best: Option<(f32, (isize, isize))> = None;
-                for dy in -s..=s {
-                    for dx in -s..=s {
-                        let (mut sum, mut n) = (0.0, 0);
-                        for &(x, y) in &pts {
-                            let q = at(wf, x as isize + dx, y as isize + dy);
-                            if !q.is_nan() {
-                                sum += (self.fine[y * self.w + x] - q).abs().min(4.0);
-                                n += 1;
-                            }
-                        }
-                        if n * 2 >= pts.len() {
-                            // Small preference for small shifts breaks ties in flat blocks.
-                            let cost = sum / n as f32 + 0.002 * (dx * dx + dy * dy) as f32;
-                            if best.is_none_or(|b| cost < b.0) {
-                                best = Some((cost, (dx, dy)));
-                            }
+    /// Largest shift (pixels) the local alignment tries.
+    fn max_shift(&self) -> isize {
+        (SHIFT_M / self.sim.scale()).ceil() as isize
+    }
+
+    /// Sampled pixels (every second row and column, valid only) of alignment block `b`, or
+    /// `None` if there are too few.
+    fn block_points(&self, b: usize) -> Option<Vec<usize>> {
+        let bw = self.w.div_ceil(BLOCK);
+        let (x0, y0) = ((b % bw) * BLOCK, (b / bw) * BLOCK);
+        let pts: Vec<usize> = (y0..(y0 + BLOCK).min(self.h))
+            .step_by(2)
+            .flat_map(|y| (x0..(x0 + BLOCK).min(self.w)).step_by(2).map(move |x| y * self.w + x))
+            .filter(|&i| self.valid[i])
+            .collect();
+        (pts.len() >= BLOCK * BLOCK / 8).then_some(pts)
+    }
+
+    /// Every alignment block's sampled points (`block_points`), `None` for blocks with too few.
+    fn blocks(&self) -> Vec<Option<Vec<usize>>> {
+        (0..self.w.div_ceil(BLOCK) * self.h.div_ceil(BLOCK)).map(|b| self.block_points(b)).collect()
+    }
+
+    /// Fine values with a NaN border of `pad` (shifted reads need no bounds checks).
+    fn pad(&self, v: &[f32], pad: usize) -> Vec<f32> {
+        Padded::new(v, self.w, self.h, pad).v
+    }
+
+    /// Each block's best shift for the warped neighbour `warped` (see `best_shift`).
+    fn block_shifts(&self, blocks: &[Option<Vec<usize>>], warped: &[Vec<f32>; 3]) -> Vec<Option<(isize, isize)>> {
+        let s = self.max_shift();
+        let side = 2 * s as usize + 1;
+        let pw = self.w + 2 * s as usize;
+        let padded = self.pad(&warped[0], s as usize);
+        let (mut sums, mut counts) = (vec![0.0f32; side * side], vec![0u32; side * side]);
+        blocks
+            .iter()
+            .map(|pts| {
+                let pts = pts.as_ref()?;
+                // Point by point over all shifts: every shift's sum still adds the points in
+                // the same order, and the inner loop runs along a row.
+                sums.fill(0.0);
+                counts.fill(0);
+                for &i in pts {
+                    let f = self.fine[i];
+                    let (x, y) = (i % self.w, i / self.w);
+                    for dy in 0..side {
+                        let row = &padded[(y + dy) * pw + x..][..side];
+                        let (srow, crow) = (&mut sums[dy * side..][..side], &mut counts[dy * side..][..side]);
+                        // Branch-free so it vectorises; adding 0 leaves a sum unchanged.
+                        for ((&q, s), c) in row.iter().zip(srow.iter_mut()).zip(crow.iter_mut()) {
+                            let ok = !q.is_nan();
+                            *s += if ok { (f - q).abs().min(4.0) } else { 0.0 };
+                            *c += ok as u32;
                         }
                     }
                 }
-                best.map(|b| b.1)
+                Self::best_shift(&sums, &counts, pts.len(), s)
             })
-            .collect();
-        // Median over the 3x3 blocks around.
-        let smooth: Vec<(isize, isize)> = (0..bw * bh)
+            .collect()
+    }
+
+    /// `warped` aligned block by block (see the module docs): moved by the median of the
+    /// best shifts (`block_shifts`) of the 3x3 blocks around.
+    fn shifted(&self, warped: &[Vec<f32>; 3], shifts: &[Option<(isize, isize)>]) -> [Vec<f32>; 3] {
+        let bw = self.w.div_ceil(BLOCK);
+        let at = |v: &[f32], x: isize, y: isize| if x < 0 || y < 0 || x >= self.w as isize || y >= self.h as isize { f32::NAN } else { v[y as usize * self.w + x as usize] };
+        let smooth = self.smooth_shifts(shifts);
+        let mut out = [vec![f32::NAN; self.w * self.h], vec![f32::NAN; self.w * self.h], vec![f32::NAN; self.w * self.h]];
+        for y in 0..self.h {
+            for x in 0..self.w {
+                let (dx, dy) = smooth[(y / BLOCK) * bw + x / BLOCK];
+                for k in 0..3 {
+                    out[k][y * self.w + x] = at(&warped[k], x as isize + dx, y as isize + dy);
+                }
+            }
+        }
+        out
+    }
+
+    /// Each block's shift: the median of the best shifts of the 3x3 blocks around.
+    fn smooth_shifts(&self, shifts: &[Option<(isize, isize)>]) -> Vec<(isize, isize)> {
+        let (bw, bh) = (self.w.div_ceil(BLOCK), self.h.div_ceil(BLOCK));
+        (0..bw * bh)
             .map(|b| {
                 let (bx, by) = ((b % bw) as isize, (b / bw) as isize);
                 let (mut xs, mut ys) = (Vec::new(), Vec::new());
@@ -334,17 +436,28 @@ impl Plate {
                 ys.sort_unstable();
                 (xs[xs.len() / 2], ys[ys.len() / 2])
             })
-            .collect();
-        let mut out = [vec![f32::NAN; self.w * self.h], vec![f32::NAN; self.w * self.h], vec![f32::NAN; self.w * self.h]];
-        for y in 0..self.h {
-            for x in 0..self.w {
-                let (dx, dy) = smooth[(y / BLOCK) * bw + x / BLOCK];
-                for k in 0..3 {
-                    out[k][y * self.w + x] = at(&warped[k], x as isize + dx, y as isize + dy);
+            .collect()
+    }
+
+    /// The shift with the lowest mean difference (`sums` / `counts`, row-major over shifts
+    /// -s..=s) among those that see at least half of the block's `points`.
+    fn best_shift(sums: &[f32], counts: &[u32], points: usize, s: isize) -> Option<(isize, isize)> {
+        let side = 2 * s as usize + 1;
+        let mut best: Option<(f32, (isize, isize))> = None;
+        for dy in -s..=s {
+            for dx in -s..=s {
+                let k = (dy + s) as usize * side + (dx + s) as usize;
+                let n = counts[k] as usize;
+                if n * 2 >= points {
+                    // Small preference for small shifts breaks ties in flat blocks.
+                    let cost = sums[k] / n as f32 + 0.002 * (dx * dx + dy * dy) as f32;
+                    if best.is_none_or(|b| cost < b.0) {
+                        best = Some((cost, (dx, dy)));
+                    }
                 }
             }
         }
-        out
+        best.map(|b| b.1)
     }
 }
 
@@ -395,30 +508,82 @@ impl Integral {
     }
 }
 
+/// `f32::min` (NaN only if both are), written as plain comparisons so loops vectorise
+/// (`f32::min` becomes a call per element at the baseline x86-64 target).
+#[inline]
+fn nan_min(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b < a { b } else { a }
+}
+
+/// `f32::max` likewise.
+#[inline]
+fn nan_max(a: f32, b: f32) -> f32 {
+    if a.is_nan() || b > a { b } else { a }
+}
+
 /// Minimum and maximum over the square of radius `r` (separable), ignoring NaN.
 fn min_max(v: &[f32], w: usize, h: usize, r: usize) -> (Vec<f32>, Vec<f32>) {
-    let rows = |src: &[f32], f: fn(f32, f32) -> f32| -> Vec<f32> {
-        let mut out = vec![0.0; w * h];
-        for y in 0..h {
-            let row = &src[y * w..(y + 1) * w];
-            for x in 0..w {
-                out[y * w + x] = row[x.saturating_sub(r)..=(x + r).min(w - 1)].iter().copied().reduce(f).unwrap();
+    // f32::min/max return the other operand when one is NaN. Both passes fold in index
+    // order from the window's first element; the column pass runs a whole row at a time.
+    let (mut lo, mut hi) = (vec![0.0; w * h], vec![0.0; w * h]);
+    for y in 0..h {
+        let row = &v[y * w..(y + 1) * w];
+        let (lrow, hrow) = (&mut lo[y * w..(y + 1) * w], &mut hi[y * w..(y + 1) * w]);
+        // Inside, the window is whole: fold the shifted row in, a whole row at a time.
+        if w > 2 * r {
+            let n = w - 2 * r;
+            lrow[r..r + n].copy_from_slice(&row[..n]);
+            hrow[r..r + n].copy_from_slice(&row[..n]);
+            for d in 1..=2 * r {
+                let s = &row[d..d + n];
+                lrow[r..r + n].iter_mut().zip(s).for_each(|(a, &s)| *a = nan_min(*a, s));
+                hrow[r..r + n].iter_mut().zip(s).for_each(|(a, &s)| *a = nan_max(*a, s));
             }
         }
-        out
-    };
-    let cols = |src: &[f32], f: fn(f32, f32) -> f32| -> Vec<f32> {
+        // Near the ends it's clipped.
+        for x in (0..w).filter(|&x| x < r || x + r >= w) {
+            let win = &row[x.saturating_sub(r)..=(x + r).min(w - 1)];
+            let (mut a, mut b) = (win[0], win[0]);
+            for &s in &win[1..] {
+                (a, b) = (nan_min(a, s), nan_max(b, s));
+            }
+            (lrow[x], hrow[x]) = (a, b);
+        }
+    }
+    let cols = |src: &[f32], min: bool| -> Vec<f32> {
         let mut out = vec![0.0; w * h];
         for y in 0..h {
             let (y0, y1) = (y.saturating_sub(r), (y + r).min(h - 1));
-            for x in 0..w {
-                out[y * w + x] = (y0..=y1).map(|k| src[k * w + x]).reduce(f).unwrap();
+            let dst = &mut out[y * w..(y + 1) * w];
+            dst.copy_from_slice(&src[y0 * w..(y0 + 1) * w]);
+            for k in y0 + 1..=y1 {
+                let s = &src[k * w..(k + 1) * w];
+                if min {
+                    dst.iter_mut().zip(s).for_each(|(d, &s)| *d = nan_min(*d, s));
+                } else {
+                    dst.iter_mut().zip(s).for_each(|(d, &s)| *d = nan_max(*d, s));
+                }
             }
         }
         out
     };
-    // f32::min/max return the other operand when one is NaN.
-    (cols(&rows(v, f32::min), f32::min), cols(&rows(v, f32::max), f32::max))
+    (cols(&lo, true), cols(&hi, false))
+}
+
+/// Where and what `crosscheck` runs on.
+#[derive(Default)]
+pub struct CrosscheckOptions<'a> {
+    /// Overlays (damage in red) into this directory, for these bild ids (all masked plates
+    /// if empty).
+    pub debug: Option<(&'a Path, &'a [String])>,
+    /// Only check these plates and keep the other masks (for tuning).
+    pub only: &'a [String],
+    /// Masks go here instead of `<area>/crosscheck`.
+    pub out: Option<PathBuf>,
+    /// Scratch directory for the contrast cache instead of `<area>/.crosscheck-cache`.
+    pub scratch: Option<PathBuf>,
+    /// Run the alignment search on the GPU (needs the `gpu` feature; falls back to the CPU).
+    pub gpu: bool,
 }
 
 #[derive(Debug, Default)]
@@ -434,7 +599,8 @@ pub struct CrosscheckStats {
 /// (damage in red) for each of `debug_ids` (all masked plates if empty) into that directory.
 ///
 /// With `only`, just those plates are checked and the other masks are kept (for tuning).
-pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, debug: Option<(&Path, &[String])>, only: &[String]) -> Result<CrosscheckStats> {
+pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, opts: &CrosscheckOptions) -> Result<CrosscheckStats> {
+    let (debug, only) = (opts.debug, opts.only);
     let masks = crate::defect_masks_dir(area_dir);
     type Placed<'a> = (&'a StitchPhoto, Similarity, [f64; 4], (f64, f64));
     let placed: Vec<Placed> = photos
@@ -445,7 +611,7 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
             Some((p, sim, bb, c))
         })
         .collect();
-    let out = area_dir.join(CROSSCHECK_DIR);
+    let out = opts.out.clone().unwrap_or_else(|| area_dir.join(CROSSCHECK_DIR));
     if out.exists() && only.is_empty() {
         std::fs::remove_dir_all(&out)?;
     }
@@ -455,16 +621,18 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
     }
     // Contrast values of every plate once, parked on disk (about 1 MB each), since each
     // plate is a neighbour of several others.
-    let cache = area_dir.join(".crosscheck-cache");
+    let cache = opts.scratch.clone().unwrap_or_else(|| area_dir.join(".crosscheck-cache"));
     std::fs::create_dir_all(&cache)?;
     let cached = |k: usize| cache.join(format!("{k}.bin"));
     let started = std::time::Instant::now();
+    let only: std::collections::HashSet<&str> = only.iter().map(String::as_str).collect();
+    let only_boxes: Vec<[f64; 4]> = placed.iter().filter(|(p, ..)| only.contains(p.photo.bild_id.as_str())).map(|(_, _, b, _)| *b).collect();
     let todo: Vec<usize> = (0..placed.len())
         .filter(|&k| {
             let (p, _, bb, _) = &placed[k];
             only.is_empty()
-                || only.contains(&p.photo.bild_id)
-                || placed.iter().any(|(o, _, b, _)| only.contains(&o.photo.bild_id) && b[0] < bb[2] && bb[0] < b[2] && b[1] < bb[3] && bb[1] < b[3])
+                || only.contains(p.photo.bild_id.as_str())
+                || only_boxes.iter().any(|b| b[0] < bb[2] && bb[0] < b[2] && b[1] < bb[3] && bb[1] < b[3])
         })
         .collect();
     todo.par_iter().try_for_each(|&k| -> Result<()> {
@@ -479,20 +647,35 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
     })?;
     tracing::info!("contrast of {} plates in {:.0?}", todo.len(), started.elapsed());
 
+    let gpu = opts
+        .gpu
+        .then(gpu::Gpu::new)
+        .transpose()
+        .unwrap_or_else(|e| {
+            tracing::warn!("no GPU, aligning on the CPU: {e:#}");
+            None
+        });
+    if let Some(g) = &gpu {
+        tracing::info!("aligning on the GPU ({})", g.name);
+    }
     let done = AtomicUsize::new(0);
     let fracs: Vec<(usize, f64)> = (0..placed.len())
         .into_par_iter()
-        .filter(|&k| only.is_empty() || only.contains(&placed[k].0.photo.bild_id))
+        .filter(|&k| only.is_empty() || only.contains(placed[k].0.photo.bild_id.as_str()))
         .map(|k| -> Result<(usize, f64)> {
             let (p, sim, bb, c) = &placed[k];
             let n = done.fetch_add(1, Ordering::Relaxed);
             if n.is_multiple_of(500) {
                 tracing::info!("cross-checked {n} of {} plates ({:.0?})", placed.len(), started.elapsed());
             }
+            let t0 = std::time::Instant::now();
             let Ok(mut plate) = Plate::restore(&cached(k), *sim) else { return Ok((k, 0.0)) };
             let img = image::open(area_dir.join(&p.image)).with_context(|| p.image.clone())?.to_luma8();
             plate.px = img.as_raw().clone();
+            stage(0, t0);
+            let t0 = std::time::Instant::now();
             plate.add_lines();
+            stage(1, t0);
             let others: Vec<[Vec<f32>; 3]> = placed
                 .iter()
                 .enumerate()
@@ -505,10 +688,39 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
                         && bb[1] < b[3]
                         && plate.overlaps(s, q.width, q.height)
                 })
-                .filter_map(|(j, (_, s, ..))| Plate::restore(&cached(j), *s).ok())
-                .map(|q| plate.align(&plate.warp(&q)))
+                .filter_map(|(j, (_, s, ..))| {
+                    let t0 = std::time::Instant::now();
+                    let q = Plate::restore(&cached(j), *s).ok();
+                    stage(2, t0);
+                    q
+                })
+                .map(|q| {
+                    let t0 = std::time::Instant::now();
+                    let w = plate.warp(&q);
+                    stage(3, t0);
+                    w
+                })
                 .collect();
-            let mask = damage(&plate, &others);
+            let blocks = plate.blocks();
+            let votes = match &gpu {
+                Some(g) => {
+                    let t0 = std::time::Instant::now();
+                    let v = g.votes(&plate, &blocks, &others)?;
+                    stage(4, t0);
+                    v
+                }
+                None => {
+                    let t0 = std::time::Instant::now();
+                    let aligned: Vec<[Vec<f32>; 3]> = others.iter().map(|w| plate.shifted(w, &plate.block_shifts(&blocks, w))).collect();
+                    stage(4, t0);
+                    let t0 = std::time::Instant::now();
+                    let v = votes(&plate, &aligned);
+                    stage(5, t0);
+                    v
+                }
+            };
+            let mask = damage_mask(&plate, &votes);
+            let t0 = std::time::Instant::now();
             let count = mask.iter().filter(|&&m| m).count();
             let frac = count as f64 / mask.len() as f64;
             let path = |dir: &Path| -> PathBuf { dir.join(format!("{}.png", p.photo.bild_id)) };
@@ -527,9 +739,12 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
                 })
                 .save(path(d))?;
             }
+            stage(6, t0);
             Ok((k, frac))
         })
         .collect::<Result<_>>()?;
+    let secs: Vec<String> = STAGE_NAMES.iter().zip(&STAGES).map(|(n, t)| format!("{n} {:.1}", t.load(Ordering::Relaxed) as f64 * 1e-9)).collect();
+    tracing::info!("compared in {:.0?} (thread-seconds: {})", started.elapsed(), secs.join(", "));
 
     // Never leave a spot without a usable plate: growth, filled holes and scans of the same
     // negative (which share damage) can mask a spot everywhere. Decided on the masks as
@@ -582,7 +797,7 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
         }
         fracs.insert(*k, masked as f64 / mask.len() as f64);
     }
-    tracing::info!("unmasked {freed} pixels on {} plates that no other plate covers", restored.len());
+    tracing::info!("unmasked {freed} pixels on {} plates that no other plate covers ({:.0?})", restored.len(), started.elapsed());
     std::fs::remove_dir_all(&cache)?;
     let mut sorted: Vec<f64> = fracs.into_values().collect();
     sorted.sort_by(f64::total_cmp);
@@ -590,17 +805,57 @@ pub fn crosscheck(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, 
     Ok(CrosscheckStats { plates: sorted.len(), masked_plates: sorted.iter().filter(|&&f| f > 0.0).count(), masked_frac: [q(0.9), q(0.99), q(1.0)] })
 }
 
-/// The damage mask of `p` given its aligned neighbours (see the module docs).
-fn damage(p: &Plate, others: &[[Vec<f32>; 3]]) -> Vec<bool> {
+/// Stages of the comparison, for the timing summary. On the GPU, "align" is the whole GPU
+/// call (alignment and votes) and the last two are the time spent waiting for the GPU.
+const STAGE_NAMES: [&str; 9] = ["load", "lines", "neighbours", "warp", "align", "votes", "write", "gpu align", "gpu votes"];
+
+/// Thread time per stage (ns).
+static STAGES: [AtomicU64; 9] = [const { AtomicU64::new(0) }; 9];
+
+fn stage(k: usize, since: std::time::Instant) {
+    STAGES[k].fetch_add(since.elapsed().as_nanos() as u64, Ordering::Relaxed);
+}
+
+/// Per pixel of a plate: how many neighbours testify there, and how many of them disagree
+/// strongly and weakly.
+struct Votes {
+    seen: Vec<u8>,
+    strong: Vec<u8>,
+    weak: Vec<u8>,
+}
+
+impl Plate {
+    /// Search radius on the aligned neighbour (pixels).
+    fn tolerance(&self) -> usize {
+        ((TOLERANCE_M / self.sim.scale()).round() as usize).max(1)
+    }
+}
+
+/// The neighbours' votes on `p`, given the aligned neighbours (see the module docs).
+fn votes(p: &Plate, others: &[[Vec<f32>; 3]]) -> Votes {
     let (w, h) = (p.w, p.h);
-    let t = ((TOLERANCE_M / p.sim.scale()).round() as usize).max(1);
-    // Per pixel: neighbours seeing it, and how many disagree strongly / weakly.
+    let t = p.tolerance();
     let (mut seen, mut strong, mut weak) = (vec![0u8; w * h], vec![0u8; w * h], vec![0u8; w * h]);
     let lines = Lines::new(p.sim.scale());
     let ti = t as isize;
-    for o in others {
+    // A neighbour's line response at a (position, direction) is wanted by up to (2t+1)^2
+    // pixels' windows; it's computed on first use and remembered for that neighbour
+    // (`stamp` marks the entries computed for the current one). The grid is padded by the
+    // window, which reaches past the image edge.
+    let (pw, ph) = (w + 2 * t, h + 2 * t);
+    let (mut resp, mut stamp) = (vec![0.0f32; LINE_DIRS * pw * ph], vec![0u32; LINE_DIRS * pw * ph]);
+    for (round, o) in (1u32..).zip(others) {
         let (flo, fhi) = min_max(&o[0], w, h, t);
         let (clo, chi) = min_max(&o[1], w, h, t);
+        let of = Padded::new(&o[0], w, h, lines.half + t);
+        let mut line_at = |x: isize, y: isize, k: usize| {
+            let j = (k * ph + (y + ti) as usize) * pw + (x + ti) as usize;
+            if stamp[j] != round {
+                stamp[j] = round;
+                resp[j] = lines.at(&of, x, y, k).unwrap_or(f32::NAN);
+            }
+            (!resp[j].is_nan()).then_some(resp[j])
+        };
         for i in 0..w * h {
             // A neighbour with much less texture here (washed out, fogged, glare) can't
             // testify against the plate.
@@ -620,12 +875,12 @@ fn damage(p: &Plate, others: &[[Vec<f32>; 3]]) -> Vec<bool> {
                 let (mut lo, mut hi) = (f32::MAX, f32::MIN);
                 for dy in -ti..=ti {
                     for dx in -ti..=ti {
-                        if let Some(l) = lines.at(&o[0], w, h, x + dx, y + dy, k) {
+                        if let Some(l) = line_at(x + dx, y + dy, k) {
                             (lo, hi) = (lo.min(l), hi.max(l));
                         }
                     }
                 }
-                if let Some(c) = lines.at(&o[0], w, h, x, y, k) {
+                if let Some(c) = line_at(x, y, k) {
                     dl = (p.line[i] - hi).max(lo - p.line[i]);
                     el = p.line[i].abs() - c.abs();
                 }
@@ -641,6 +896,13 @@ fn damage(p: &Plate, others: &[[Vec<f32>; 3]]) -> Vec<bool> {
             }
         }
     }
+    Votes { seen, strong, weak }
+}
+
+/// The damage mask of `p` from its neighbours' votes (see the module docs).
+fn damage_mask(p: &Plate, votes: &Votes) -> Vec<bool> {
+    let (w, h) = (p.w, p.h);
+    let Votes { seen, strong, weak } = votes;
     let seed: Vec<bool> = (0..w * h).map(|i| seen[i] > 0 && strong[i] == seen[i]).collect();
     let grow: Vec<bool> = (0..w * h).map(|i| seen[i] > 0 && weak[i] == seen[i]).collect();
     let mut mask = vec![false; w * h];
@@ -796,4 +1058,39 @@ fn reach_border(m: &[bool], w: usize, h: usize) -> Vec<bool> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// `min_max` against the plain definition (NaN ignored, windows clipped at the edges).
+    #[test]
+    fn min_max_matches_definition() {
+        let (w, h) = (37, 23);
+        let mut s = 1u32;
+        let v: Vec<f32> = (0..w * h)
+            .map(|i| {
+                s = s.wrapping_mul(1664525).wrapping_add(1013904223);
+                if i % 7 == 0 || (100..140).contains(&i) { f32::NAN } else { (s >> 8) as f32 / 1e6 - 8.0 }
+            })
+            .collect();
+        for r in [1, 2, 4] {
+            let (lo, hi) = min_max(&v, w, h, r);
+            for y in 0..h {
+                for x in 0..w {
+                    let win: Vec<f32> = (y.saturating_sub(r)..=(y + r).min(h - 1))
+                        .flat_map(|yy| (x.saturating_sub(r)..=(x + r).min(w - 1)).map(move |xx| yy * w + xx))
+                        .map(|j| v[j])
+                        .filter(|v| !v.is_nan())
+                        .collect();
+                    let i = y * w + x;
+                    match (win.iter().copied().reduce(f32::min), win.iter().copied().reduce(f32::max)) {
+                        (Some(a), Some(b)) => assert_eq!((lo[i], hi[i]), (a, b), "r {r} at ({x}, {y})"),
+                        _ => assert!(lo[i].is_nan() && hi[i].is_nan(), "r {r} at ({x}, {y})"),
+                    }
+                }
+            }
+        }
+    }
 }

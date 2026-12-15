@@ -40,7 +40,8 @@ the stitching pipeline and the local server are native.
    anything it can't confirm.
 6. **crosscheck**: finds damage a single plate can't reveal (scratches, black and white
    blobs, dust) by comparing each plate with the overlapping plates of the same year: what
-   only one plate shows is marked, unless no other plate covers the spot.
+   only one plate shows is marked, unless no other plate covers the spot. `--gpu` aligns on
+   the GPU (Vulkan; build with `--features gpu`), about 3× faster with identical masks.
 7. **render**: XYZ tiles with seams near photo centres, fiducial-mark removal, exposure
    matching; memory-bounded (`--max-mem-gb`). Damage found by `crosscheck` is avoided
    wherever another photo covers the spot (never at the cost of a gap). Also writes the

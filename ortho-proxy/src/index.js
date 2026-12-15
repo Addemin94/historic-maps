@@ -13,8 +13,8 @@ const LAYERS = {
 const TILE_PX = 512;
 // Only the published viewer (and local test servers) may use this.
 const ORIGINS = [/^https:\/\/addemin94\.github\.io$/, /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/];
-// The coast covered by the 1929–35 map (west, south, east, north), with a margin.
-const BOUNDS = [10.9, 57.3, 12.8, 58.9];
+// Sweden (west, south, east, north): the orthophotos aren't limited to the 1929–35 map.
+const BOUNDS = [10.5, 55.0, 24.5, 69.5];
 const MIN_ZOOM = 8;
 const MAX_ZOOM = 17;
 const MAX_AGE = 30 * 24 * 3600;

@@ -57,7 +57,7 @@ pub struct PublishArgs {
 /// maps.json entry for an orthophoto year served live by the `ortho-proxy` worker
 /// (512 px tiles, full resolution up to its zoom limit). `year` has two digits (60, 75, 95,
 /// 1, 5), as in the worker's paths.
-fn live_ortho_entry(url: &str, year: u16, bounds: [f64; 4]) -> serde_json::Value {
+fn live_ortho_entry(url: &str, year: u16) -> serde_json::Value {
     let full = if year >= 50 { 1900 + year } else { 2000 + year };
     let label = if year == 60 { format!("Flygfoto {full}-talet") } else { format!("Flygfoto {full}") };
     json!({
@@ -65,7 +65,8 @@ fn live_ortho_entry(url: &str, year: u16, bounds: [f64; 4]) -> serde_json::Value
         "label": label,
         "tiles": url.replace("{year}", &format!("{year:02}")),
         "tile_size": 512,
-        "bounds": bounds,
+        // All of Sweden (the worker's limit), not just the stitched maps' area.
+        "bounds": [10.5, 55.0, 24.5, 69.5],
         "minzoom": 8,
         "maxzoom": 17,
         "attribution": format!("Historiska ortofoton {full} © Lantmäteriet, CC BY 4.0"),
@@ -516,18 +517,10 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
         maxzoom = maxzoom.max(p.maxzoom);
     }
     if let Some(url) = &args.ortho_url {
-        // Union of the published areas' bounds.
-        let mut b = [f64::MAX, f64::MAX, f64::MIN, f64::MIN];
-        for m in &maps {
-            if let Some(mb) = m["bounds"].as_array().filter(|a| a.len() == 4) {
-                let v: Vec<f64> = mb.iter().filter_map(|v| v.as_f64()).collect();
-                b = [b[0].min(v[0]), b[1].min(v[1]), b[2].max(v[2]), b[3].max(v[3])];
-            }
-        }
         for &year in &args.ortho {
             // Pre-rendered tiles from earlier runs would only take up space.
             let _ = std::fs::remove_dir_all(args.out.join(format!("maps/ortho{year}")));
-            maps.push(live_ortho_entry(url, year, b));
+            maps.push(live_ortho_entry(url, year));
         }
     }
     for &year in args.ortho.iter().filter(|_| args.ortho_url.is_none()) {

@@ -55,7 +55,7 @@ cargo xtask deploy             # push site/ to the gh-pages branch
 
 The orthophoto worker: `cd ortho-proxy && npx wrangler deploy`, credentials once with
 `npx wrangler secret put LM_USER` / `LM_PASS`. It only answers the published site (and
-local test servers) and only for tiles inside the mapped area.
+local test servers) and only for tiles inside Sweden.
 
 The local server reads Lantmäteriet Geotorget credentials (`LM_USER`, `LM_PASS`) from the
 environment or a `.env` file in the repository root (ignored by git). It also reuses the

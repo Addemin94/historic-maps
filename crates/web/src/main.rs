@@ -329,7 +329,7 @@ fn basemap_label(b: Basemap) -> &'static str {
         Basemap::Ortho1975 => "Flygfoto 1975",
         Basemap::Ortho1995 => "Flygfoto 1995",
         Basemap::Ortho2001 => "Flygfoto 2001",
-        Basemap::Ortho2005 => "Flygfoto 2005 (färg, Tjörn och söderut)",
+        Basemap::Ortho2005 => "Flygfoto 2005 (färg, vissa områden)",
     }
 }
 
@@ -829,7 +829,8 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                             <ul>
                                 <li><b>"Flygfoto 1929–35"</b>" – kusten som den såg ut för nästan hundra år sedan, sammansatt av drygt 11 000 flygbilder."</li>
                                 <li><b>"Flygfoto 1960-talet"</b>", "<b>"1975"</b>", "<b>"1995"</b>", "<b>"2001"</b>" och "<b>"2005"</b>
-                                    " – Lantmäteriets flygfoton från de åren. Från 2005 finns färgbilder, men bara från Tjörn och söderut."</li>
+                                    " – Lantmäteriets flygfoton från de åren, för hela Sverige. Alla år finns inte överallt; "
+                                    "färgbilderna från 2005 finns till exempel bara för vissa områden (här: Tjörn och söderut)."</li>
                                 <li><b>"Flygfoto idag"</b>" – dagens satellitbild."</li>
                                 <li><b>"Karta idag"</b>" – en vanlig karta med vägar och ortnamn."</li>
                             </ul>

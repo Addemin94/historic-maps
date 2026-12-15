@@ -96,6 +96,10 @@ void main() {
     float wsum = 0.0;
     vec4 lo = vec4(1.0);
     vec4 hi = vec4(0.0);
+    // The output pixel as drawn, and how close it is to the nearest source pixels.
+    vec4 orig = texture2D(u_img, v_uv);
+    vec2 own = floor(g) + 0.5;
+    float nearest = 1e9;
     for (int j = -2; j <= 3; j++) {
         for (int i = -2; i <= 3; i++) {
             vec2 centre = base + vec2(float(i), float(j)) + 0.5;
@@ -109,18 +113,20 @@ void main() {
                 lo = min(lo, v);
                 hi = max(hi, v);
             }
+            if (abs(centre.x - own.x) < 1.5 && abs(centre.y - own.y) < 1.5) {
+                nearest = min(nearest, distance(orig.rgb, v.rgb));
+            }
         }
     }
     vec4 o = acc / wsum;
     // Lanczos rings a little at hard edges; allow a small overshoot only.
     vec4 slack = (hi - lo) * 0.1;
     o = clamp(o, lo - slack, hi + slack);
-    // Pixels that aren't part of a uniform photo block (outlines, markers drawn on top)
-    // are kept as they are.
-    vec4 orig = texture2D(u_img, v_uv);
-    vec2 own = u_off + (floor(g) + 0.5) * u_cell;
-    vec4 block = texture2D(u_img, vec2(own.x / u_size.x, 1.0 - own.y / u_size.y));
-    gl_FragColor = distance(orig.rgb, block.rgb) > 0.12 ? orig : o;
+    // Pixels matching none of the surrounding source pixels are drawn on top (outlines,
+    // markers) and kept as they are. Comparing with the neighbours too, not just the own
+    // block, keeps the block edges (where MapLibre's tile placement is off by a fraction of
+    // a pixel) from showing through as lines.
+    gl_FragColor = nearest > 0.12 ? orig : o;
 }
 "#;
 

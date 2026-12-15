@@ -79,6 +79,10 @@ extern "C" {
     #[wasm_bindgen(method, js_name = fitBounds)]
     pub fn fit_bounds(this: &Map, bounds: &JsValue, options: &JsValue);
 
+    /// Registers a loader for `<name>://` URLs (see `aisr`).
+    #[wasm_bindgen(js_name = addProtocol)]
+    pub fn add_protocol(name: &str, load: &js_sys::Function);
+
     pub type NavigationControl;
 
     #[wasm_bindgen(constructor)]

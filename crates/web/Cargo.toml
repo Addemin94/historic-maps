@@ -15,8 +15,10 @@ leptos = { version = "0.8", features = ["csr"] }
 serde-wasm-bindgen = "0.6"
 # Must match the installed wasm-bindgen-cli exactly (see xtask).
 wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4"
 web-sys = { version = "0.3", features = [
     "Window", "Location", "KeyboardEvent", "HtmlElement", "Document", "Element", "CssStyleDeclaration", "Storage", "VisualViewport", "EventTarget",
     "HtmlCanvasElement", "WebGlRenderingContext", "WebGlProgram", "WebGlShader", "WebGlTexture", "WebGlBuffer",
     "WebGlUniformLocation", "WebGlFramebuffer",
+    "WebGl2RenderingContext", "WebGlSync", "ImageBitmap", "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion", "ImageData", "WebGlQuery", "WebGlVertexArrayObject", "Response", "Blob", "Performance",
 ] }

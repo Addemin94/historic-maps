@@ -13,13 +13,16 @@
 //!    the one whose centre is nearest on the ground (least distortion). Blending is
 //!    two-band: brightness blends across a wide band around the seams, detail across a
 //!    narrow one, so seams don't show and detail isn't averaged into a blur. Photos are
-//!    sampled bicubically and fade out towards their edges.
+//!    sampled bicubically and fade out towards their edges. Damage found by `crosscheck` only
+//!    makes a photo lose to any other photo covering the spot (it never costs coverage), and
+//!    is left out of the photo's statistics and low-pass band.
 //! 4. Lower zooms are 2x2 box downsamples of their children, so they come out anti-aliased.
 //!
 //! The per-photo steps are shared with `live`, which renders single tiles on demand (the
 //! server's live mosaic) from the photometry a batch render saves in `photometry.json`.
 
 mod batch;
+pub mod crosscheck;
 pub mod fiducials;
 pub mod frame;
 pub mod live;
@@ -70,6 +73,24 @@ const STATS_CORE: f64 = 0.75;
 /// Score penalty at an inpainted fiducial centre (fading out over one more radius), so a
 /// neighbour's real pixels win there when there is one.
 const PATCH_PENALTY_M: f64 = 1500.0;
+/// Score penalty on damage found by `crosscheck` (scratches, blobs, ink). It is more than
+/// any other photo's score can reach (centre distance up to ~900 m, outer ring up to ~900 m,
+/// fiducial patch 1500 m, edge 150 m), so any other photo covering the spot wins outright and
+/// the damaged one gets no weight in either band. Where no other photo covers the spot, the
+/// damaged photo is still used: damage never costs coverage.
+const DAMAGE_PENALTY_M: f64 = 10_000.0;
+/// It fades out over this distance from the damage, so little of the photo is lost.
+const DAMAGE_FADE_M: f64 = 10.0;
+/// Brightness (the low-pass band) is different: a damaged photo's low-pass band is filled in
+/// across its damage from the undamaged pixels around it, so it is clean and can blend like
+/// at any seam. Damage only makes it a little less preferred there, ramping in over a wide
+/// band, so a neighbour with a slightly different exposure filling in the detail doesn't
+/// leave a hard-edged patch.
+const DAMAGE_LOW_PENALTY_M: f64 = 300.0;
+const DAMAGE_LOW_FADE_M: f64 = 60.0;
+/// Weight of damaged pixels in a photo's own statistics (not zero, so a region that is all
+/// damage still averages to its own values).
+const DAMAGE_WEIGHT: f32 = 1e-3;
 /// Most photos considered per pixel.
 const MAX_CAND: usize = 16;
 /// Flat-field grid (cells across, down).
@@ -142,6 +163,9 @@ pub struct Pixels {
     frame: Option<Vec<u8>>,
     /// Inpainted fiducial centre (x, y, radius in pixels): other photos are preferred there.
     patch: Option<(f64, f64, f64)>,
+    /// Distance in pixels to damage found by `crosscheck` (0 on it), if there is any. Unlike
+    /// `frame`, damage doesn't limit the usable area: other photos are preferred there.
+    damage: Option<Vec<u8>>,
     margin: f64,
     taper: f64,
     alpha_ramp: f64,
@@ -188,22 +212,66 @@ impl Pixels {
 
     fn with_parts(w: usize, h: usize, px: Vec<f32>, frame: Option<Vec<u8>>, patch: Option<(f64, f64, f64)>) -> Self {
         let short = w.min(h) as f64;
-        Self { w, h, px, low: Vec::new(), mips: Vec::new(), frame, patch, margin: MARGIN * short, taper: TAPER * short, alpha_ramp: ALPHA_RAMP * short }
+        Self {
+            w,
+            h,
+            px,
+            low: Vec::new(),
+            mips: Vec::new(),
+            frame,
+            patch,
+            damage: None,
+            margin: MARGIN * short,
+            taper: TAPER * short,
+            alpha_ramp: ALPHA_RAMP * short,
+        }
+    }
+
+    /// With damage (`true` = damaged, at this size) from `crosscheck`.
+    fn with_damage(mut self, damaged: Option<&[bool]>) -> Self {
+        self.damage = damaged.filter(|d| d.iter().any(|&v| v)).map(|d| frame::distance(d, self.w, self.h));
+        self
     }
 
     /// Memory held (bytes).
     fn bytes(&self) -> usize {
-        4 * (self.px.len() + self.low.len() + self.mips.iter().map(|m| m.0.len()).sum::<usize>()) + self.frame.as_ref().map_or(0, Vec::len)
+        4 * (self.px.len() + self.low.len() + self.mips.iter().map(|m| m.0.len()).sum::<usize>())
+            + self.frame.as_ref().map_or(0, Vec::len)
+            + self.damage.as_ref().map_or(0, Vec::len)
     }
 
-    /// A 1/`factor` copy (box filtered, frame mask carried over), for statistics.
+    /// A 1/`factor` copy (box filtered, frame mask and damage carried over), for statistics.
     fn thumbnail(&self, factor: usize) -> Self {
         let (w, h) = (self.w / factor, self.h / factor);
-        let frame = self.frame.as_ref().map(|d| {
-            let m: Vec<bool> = (0..w * h).map(|i| (0..factor * factor).any(|k| d[((i / w) * factor + k / factor) * self.w + (i % w) * factor + k % factor] == 0)).collect();
-            frame::distance(&m, w, h)
-        });
-        Self::with_parts(w, h, box_down(&self.px, self.w, self.h, factor), frame, None)
+        let shrink = |d: &Vec<u8>| -> Vec<bool> {
+            (0..w * h).map(|i| (0..factor * factor).any(|k| d[((i / w) * factor + k / factor) * self.w + (i % w) * factor + k % factor] == 0)).collect()
+        };
+        let frame = self.frame.as_ref().map(|d| frame::distance(&shrink(d), w, h));
+        let damage = self.damage.as_ref().map(shrink);
+        Self::with_parts(w, h, box_down(&self.px, self.w, self.h, factor), frame, None).with_damage(damage.as_deref())
+    }
+
+    /// Whether the pixel at (x, y) is damage found by `crosscheck`.
+    #[inline]
+    fn damaged(&self, x: f64, y: f64) -> bool {
+        self.damage.as_ref().is_some_and(|d| d[(y.max(0.0) as usize).min(self.h - 1) * self.w + (x.max(0.0) as usize).min(self.w - 1)] == 0)
+    }
+
+    /// Score penalty (metres) on and near damage: `full` on it, fading out over `fade` pixels.
+    #[inline]
+    fn damage_penalty(&self, x: f64, y: f64, full: f64, fade: f64) -> f64 {
+        match &self.damage {
+            Some(d) => {
+                let dist = d[(y.max(0.0) as usize).min(self.h - 1) * self.w + (x.max(0.0) as usize).min(self.w - 1)] as f64;
+                full * smoothstep(1.0 - dist / fade.max(1.0))
+            }
+            None => 0.0,
+        }
+    }
+
+    /// Weight of each pixel in the photo's own statistics: 1, or `DAMAGE_WEIGHT` on damage.
+    fn weights(&self) -> Option<Vec<f32>> {
+        self.damage.as_ref().map(|d| d.iter().map(|&v| if v == 0 { DAMAGE_WEIGHT } else { 1.0 }).collect())
     }
 
     /// Distance in pixels from the usable area's edge (negative outside).
@@ -281,8 +349,18 @@ impl Pixels {
         if sharpen_detail {
             sharpen(&mut self.px, self.w, self.h);
         }
-        let low = box_down(&self.px, self.w, self.h, LOW);
-        self.low = blur5(&low, self.w / LOW, self.h / LOW);
+        let (lw, lh) = (self.w / LOW, self.h / LOW);
+        let low = match &self.damage {
+            // Damage is filled in from the pixels around it, so a blob's brightness neither
+            // shows nor spreads into its surroundings.
+            Some(d) => {
+                let valid: Vec<f32> = d.iter().map(|&v| (v > 0) as u8 as f32).collect();
+                let weighted: Vec<f32> = self.px.iter().zip(&valid).map(|(v, w)| v * w).collect();
+                fill_holes(box_down(&weighted, self.w, self.h, LOW), box_down(&valid, self.w, self.h, LOW), lw, lh)
+            }
+            None => box_down(&self.px, self.w, self.h, LOW),
+        };
+        self.low = blur5(&low, lw, lh);
         self.mips.clear();
         let (mut cur, mut w, mut h) = (self.px.clone(), self.w, self.h);
         while w >= 32 && h >= 32 {
@@ -291,6 +369,35 @@ impl Pixels {
             self.mips.push((cur.clone(), w, h));
         }
     }
+}
+
+/// Push-pull hole filling: `sum` / `weight` where there is enough weight, elsewhere filled
+/// smoothly from coarser levels (2x2 sums of the finer ones), so holes of any size take the
+/// brightness of their surroundings.
+fn fill_holes(sum: Vec<f32>, weight: Vec<f32>, w: usize, h: usize) -> Vec<f32> {
+    // Weight at which a cell is taken as it is, without help from coarser levels.
+    const FULL: f32 = 0.5;
+    if w < 2 || h < 2 {
+        return sum.iter().zip(&weight).map(|(s, wt)| if *wt > 0.0 { s / wt } else { 0.0 }).collect();
+    }
+    let (cw, ch) = (w.div_ceil(2), h.div_ceil(2));
+    let (mut csum, mut cweight) = (vec![0.0; cw * ch], vec![0.0; cw * ch]);
+    for y in 0..h {
+        for x in 0..w {
+            let c = (y / 2) * cw + x / 2;
+            csum[c] += sum[y * w + x] / 4.0;
+            cweight[c] += weight[y * w + x] / 4.0;
+        }
+    }
+    let coarse = fill_holes(csum, cweight, cw, ch);
+    (0..w * h)
+        .map(|i| {
+            let (x, y) = (i % w, i / w);
+            let up = bilinear(&coarse, cw, ch, (x as f64 + 0.5) / 2.0 - 0.5, (y as f64 + 0.5) / 2.0 - 0.5);
+            let a = (weight[i] / FULL).min(1.0);
+            if weight[i] > 0.0 { a * sum[i] / weight[i] + (1.0 - a) * up } else { up }
+        })
+        .collect()
 }
 
 /// `factor` x `factor` box downsample (the remainder at the right and bottom is dropped).
@@ -421,15 +528,18 @@ impl FlatField {
         let (gx, gy) = FLAT_GRID;
         let mut sum = vec![0.0f64; gx * gy];
         let mut cnt = vec![0.0f64; gx * gy];
+        let wt = s.weights();
         for y in 0..s.h {
             let cy = y * gy / s.h;
             for x in 0..s.w {
                 let c = cy * gx + x * gx / s.w;
-                sum[c] += s.px[y * s.w + x] as f64;
-                cnt[c] += 1.0;
+                let i = y * s.w + x;
+                let w = wt.as_ref().map_or(1.0, |wt| wt[i] as f64);
+                sum[c] += w * s.px[i] as f64;
+                cnt[c] += w;
             }
         }
-        let means: Vec<f64> = sum.iter().zip(&cnt).map(|(s, c)| s / c.max(1.0)).collect();
+        let means: Vec<f64> = sum.iter().zip(&cnt).map(|(s, &c)| if c > 0.0 { s / c } else { 0.0 }).collect();
         let mean = means.iter().sum::<f64>() / means.len() as f64;
         means.into_iter().map(|m| (m / mean.max(1.0)) as f32).collect()
     }
@@ -574,7 +684,13 @@ fn overlaps(sources: &[Source]) -> Vec<Overlap> {
                     // Stay clear of the faded edge zone, where scans are least reliable.
                     // Only plate cores: edges are the least reliable (vignetting, relief, glare).
                     let (pa, pb) = (&a.pix, &b.pix);
-                    if pa.edge(xa, ya) > pa.taper * 0.5 && pb.edge(xb, yb) > pb.taper * 0.5 && pa.in_stats_core(xa, ya) && pb.in_stats_core(xb, yb) {
+                    if pa.edge(xa, ya) > pa.taper * 0.5
+                        && pb.edge(xb, yb) > pb.taper * 0.5
+                        && pa.in_stats_core(xa, ya)
+                        && pb.in_stats_core(xb, yb)
+                        && !pa.damaged(xa, ya)
+                        && !pb.damaged(xb, yb)
+                    {
                         let (ua, va) = pa.norm(xa, ya);
                         let (ub, vb) = pb.norm(xb, yb);
                         samples.push([at(i, xa, ya), ua, va, at(j, xb, yb), ub, vb].map(|v| v as f32));
@@ -771,7 +887,8 @@ fn dehaze(s: &mut Pixels, min_range: f32) {
             let mut v: Vec<f32> = Vec::new();
             for y in by * s.h / ny..(by + 1) * s.h / ny {
                 for x in bx * s.w / nx..(bx + 1) * s.w / nx {
-                    if s.edge(x as f64 + 0.5, y as f64 + 0.5) > 0.0 {
+                    let (fx, fy) = (x as f64 + 0.5, y as f64 + 0.5);
+                    if s.edge(fx, fy) > 0.0 && !s.damaged(fx, fy) {
                         v.push(s.px[y * s.w + x]);
                     }
                 }
@@ -1010,8 +1127,8 @@ fn render_leaf(z: u8, x: u32, y: u32, cands: &[&Source]) -> Option<Tile> {
     let levels: Vec<usize> = cands.iter().map(|s| (ground_px / s.scale).log2().floor().max(0.0) as usize).collect();
     let mut tile = vec![[0.0f32; 2]; TILE * TILE];
     let mut any = false;
-    // (index, x, y, effective distance, edge weight)
-    let mut hits: [(usize, f64, f64, f64, f64); MAX_CAND] = [(0, 0.0, 0.0, 0.0, 0.0); MAX_CAND];
+    // (index, x, y, effective distance, edge weight, damage penalty for detail, for brightness)
+    let mut hits: [(usize, f64, f64, f64, f64, f64, f64); MAX_CAND] = [(0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0); MAX_CAND];
     for py in 0..TILE {
         let fy = (py as f64 + 0.5) / STEP as f64;
         let (j, ty) = ((fy as usize).min(NODES - 2), fy.fract());
@@ -1024,7 +1141,7 @@ fn render_leaf(z: u8, x: u32, y: u32, cands: &[&Source]) -> Option<Tile> {
             let (e, n) = lerp(top, bottom, ty);
 
             let mut count = 0;
-            let mut best = f64::MAX;
+            let (mut least_damage, mut least_damage_low) = (f64::MAX, f64::MAX);
             let mut coverage: f64 = 0.0;
             for (k, s) in cands.iter().enumerate() {
                 let (sx, sy) = s.to_px(e, n);
@@ -1039,23 +1156,35 @@ fn render_leaf(z: u8, x: u32, y: u32, cands: &[&Source]) -> Option<Tile> {
                     + p.patch_penalty(sx, sy)
                     + EDGE_PENALTY_M * (1.0 - t)
                     + s.bias;
-                best = best.min(d);
+                let damage = p.damage_penalty(sx, sy, DAMAGE_PENALTY_M, DAMAGE_FADE_M / s.scale);
+                let damage_low = p.damage_penalty(sx, sy, DAMAGE_LOW_PENALTY_M, DAMAGE_LOW_FADE_M / s.scale);
+                least_damage = least_damage.min(damage);
+                least_damage_low = least_damage_low.min(damage_low);
                 coverage = coverage.max(smoothstep(edge / p.alpha_ramp));
-                hits[count] = (k, sx, sy, d, t);
+                hits[count] = (k, sx, sy, d, t, damage, damage_low);
                 count += 1;
             }
             if count == 0 {
                 continue;
             }
+            // Damage counts relative to the least damaged photo here: where every photo is
+            // marked, they compete as if none were, so seams stay soft.
+            let (mut best, mut best_low) = (f64::MAX, f64::MAX);
+            for h in &mut hits[..count] {
+                h.5 = h.3 + h.5 - least_damage;
+                h.6 = h.3 + h.6 - least_damage_low;
+                best = best.min(h.5);
+                best_low = best_low.min(h.6);
+            }
             // Two bands: brightness (low-pass) blends over a wide band so exposure
             // differences fade out; detail comes from (nearly) one photo, so slightly
             // misregistered neighbours don't get averaged into a blur.
             let (mut low, mut wlow, mut high, mut whigh) = (0.0, 0.0, 0.0, 0.0);
-            for &(k, sx, sy, d, t) in &hits[..count] {
+            for &(k, sx, sy, _, t, d, d_low) in &hits[..count] {
                 let t = t.max(1e-3);
-                let wide = smoothstep(1.0 - (d - best) / SEAM_BAND_M) * t;
+                let wide = smoothstep(1.0 - (d_low - best_low) / SEAM_BAND_M) * t;
                 let narrow = smoothstep(1.0 - (d - best) / DETAIL_BAND_M) * t;
-                if wide <= 0.0 {
+                if wide <= 0.0 && narrow <= 0.0 {
                     continue;
                 }
                 let p = &cands[k].pix;

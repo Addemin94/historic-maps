@@ -6,6 +6,7 @@
 //! - `maps/ortho<yy>/{z}/{x}/{y}.webp`: Lantmäteriet's historical orthophotos for the same
 //!   tiles (WMS, fetched one 512 px image per tile one zoom above the leaves, cached under
 //!   `<cache>/ortho-publish/`, the rest of the pyramid built locally);
+//! - `models/sr.srw`: the browser upscaler (`tools/sr`) for areas whose tiles end at z15;
 //! - `maps.json` listing the layers, and `.nojekyll`.
 
 use anyhow::{Context, Result, bail};
@@ -52,7 +53,20 @@ pub struct PublishArgs {
     /// `ortho-proxy` worker), e.g. `https://…/{year}/{z}/{x}/{y}.jpg`; `{year}` is 60 or 75.
     #[arg(long)]
     ortho_url: Option<String>,
+    /// Browser upscaler weights (`tools/sr`): copied to `models/sr.srw`, and stitched areas
+    /// whose tiles end at `UPSCALE_FROM_ZOOM` get an `upscale` entry. Skipped if missing.
+    #[arg(long, default_value_os_t = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/sr/sr.srw"))]
+    upscale_model: PathBuf,
+    /// Leave the browser upscaler out.
+    #[arg(long)]
+    no_upscale: bool,
 }
+
+/// The browser upscaler was trained on z15 tiles (their resolution, tone and sharpening) and
+/// shows two zoom levels beyond them.
+const UPSCALE_FROM_ZOOM: u8 = 15;
+const UPSCALE_ZOOMS: u8 = 2;
+const UPSCALE_MODEL: &str = "models/sr.srw";
 
 /// maps.json entry for an orthophoto year served live by the `ortho-proxy` worker
 /// (512 px tiles, full resolution up to its zoom limit). `year` has two digits (60, 75, 95,
@@ -509,8 +523,23 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
     let mut maps = Vec::new();
     let mut wanted: BTreeSet<Key> = BTreeSet::new();
     let (mut minzoom, mut maxzoom) = (u8::MAX, 0);
+    let upscale = !args.no_upscale && args.upscale_model.exists();
+    if upscale {
+        std::fs::create_dir_all(args.out.join("models"))?;
+        std::fs::copy(&args.upscale_model, args.out.join(UPSCALE_MODEL)).with_context(|| format!("copying {}", args.upscale_model.display()))?;
+    } else {
+        let _ = std::fs::remove_file(args.out.join(UPSCALE_MODEL));
+        if !args.no_upscale {
+            tracing::warn!("no upscaler model at {}; publishing without it", args.upscale_model.display());
+        }
+    }
     for area in &args.areas {
-        let p = tokio::task::block_in_place(|| publish_area(cache, &args.out, area, args.quality))?;
+        let mut p = tokio::task::block_in_place(|| publish_area(cache, &args.out, area, args.quality))?;
+        if upscale && p.maxzoom == UPSCALE_FROM_ZOOM {
+            p.entry["upscale"] = json!({ "model": UPSCALE_MODEL, "maxzoom": UPSCALE_FROM_ZOOM + UPSCALE_ZOOMS });
+        } else if upscale {
+            tracing::warn!("{area}: tiles end at zoom {}, the upscaler expects {UPSCALE_FROM_ZOOM}; not offered", p.maxzoom);
+        }
         maps.push(p.entry);
         wanted.extend(p.tiles);
         minzoom = minzoom.min(p.minzoom);

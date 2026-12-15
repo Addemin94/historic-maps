@@ -1,3 +1,4 @@
+mod aisr;
 mod maplibre;
 mod mapview;
 mod sharpen;
@@ -133,6 +134,18 @@ struct StitchedArea {
     label: Option<String>,
     #[serde(skip)]
     attribution: Option<String>,
+    /// Published site only: tiles past the native max zoom are upscaled in the browser.
+    #[serde(skip)]
+    upscale: Option<Upscale>,
+}
+
+/// AI upscaling of a stitched map in the browser (see `aisr`).
+#[derive(Clone, serde::Deserialize)]
+struct Upscale {
+    /// Model weights (`SRW1`), relative to the site root.
+    model: String,
+    /// Zoom shown down to; tiles between the map's own `maxzoom` and this are upscaled.
+    maxzoom: u8,
 }
 
 /// The published site's `maps.json`: pre-rendered maps instead of the server's API.
@@ -157,6 +170,8 @@ struct SiteMap {
     attribution: String,
     #[serde(default = "default_tile_size")]
     tile_size: u32,
+    #[serde(default)]
+    upscale: Option<Upscale>,
 }
 
 fn default_tile_size() -> u32 {
@@ -194,6 +209,12 @@ async fn load_site_config(st: State) -> bool {
                 photo_index: m.photo_index.as_deref().map(site_url),
                 label: Some(m.label),
                 attribution: Some(m.attribution),
+                upscale: m.upscale.map(|u| {
+                    aisr::register();
+                    // If it stops working in this browser, the maps go back to plain zoom.
+                    aisr::on_unavailable(move || st.ai_ok.set(false));
+                    Upscale { model: site_url(&u.model), ..u }
+                }),
             }),
             None => {
                 let b = Basemap::from_key(&m.key);
@@ -336,12 +357,13 @@ fn basemap_label(b: Basemap) -> &'static str {
 /// Maps to choose from, oldest first. The simple view only offers the main stitched map;
 /// the detailed panel shows every stitched area.
 fn sources(st: State) -> Vec<(String, String)> {
-    let advanced = st.advanced.get();
+    // The published site lists all its maps (they carry no photo counts).
+    let all = st.advanced.get() || st.published.get();
     let areas = st.areas.get();
     let largest = areas.iter().max_by_key(|a| a.meta.photos).map(|a| a.name.clone());
     let mut out: Vec<(String, String)> = areas
         .iter()
-        .filter(|a| advanced || Some(&a.name) == largest.as_ref())
+        .filter(|a| all || Some(&a.name) == largest.as_ref())
         .map(|a| (format!("s:{}", a.name), a.label.clone().unwrap_or_else(|| area_label(&a.name))))
         .collect();
     let server_ortho = st.ortho_available.get();
@@ -456,6 +478,10 @@ struct State {
     upscale: RwSignal<bool>,
     /// The server can serve Lantmäteriet's historical orthophotos.
     ortho_available: RwSignal<bool>,
+    /// AI upscaling passed its self-test in this browser (see `aisr`).
+    ai_ok: RwSignal<bool>,
+    /// The user's choice for AI upscaling ("Skarpare bild"), remembered in the browser.
+    ai_on: RwSignal<bool>,
     /// What each side shows: a source key ("s:<area>" for a stitched map, else a basemap key).
     left: RwSignal<String>,
     right: RwSignal<String>,
@@ -506,6 +532,8 @@ impl State {
             sharpen: RwSignal::new(true),
             upscale: RwSignal::new(true),
             ortho_available: RwSignal::new(false),
+            ai_ok: RwSignal::new(false),
+            ai_on: RwSignal::new(ai_choice()),
             left: RwSignal::new(String::new()),
             right: RwSignal::new(Basemap::Satellite.key().to_string()),
             advanced: RwSignal::new(false),
@@ -695,7 +723,17 @@ fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
     mv
 }
 
-fn stitched_layer(a: &StitchedArea) -> StitchedLayer {
+/// `ai`: upscale past the native zoom where the map has a model (AI is supported and on).
+fn stitched_layer(a: &StitchedArea, ai: bool) -> StitchedLayer {
+    if let (true, Some(tiles), Some(u)) = (ai, &a.tiles, &a.upscale) {
+        return StitchedLayer {
+            url: aisr::tile_url(tiles, a.meta.maxzoom, &u.model),
+            bounds: a.meta.bounds,
+            minzoom: a.meta.minzoom,
+            maxzoom: u.maxzoom.clamp(a.meta.maxzoom, a.meta.maxzoom + aisr::LEVELS),
+            attribution: a.attribution.clone(),
+        };
+    }
     StitchedLayer {
         url: a.tiles.clone().unwrap_or_else(|| {
             format!(
@@ -776,6 +814,31 @@ async fn search_place(st: State, go: impl Fn(&Place) + 'static) {
     }
 }
 
+const AI_KEY: &str = "ai-upscale";
+
+/// The remembered "Skarpare bild (AI)" choice; on unless switched off before.
+fn ai_choice() -> bool {
+    let storage = web_sys::window().and_then(|w| w.local_storage().ok().flatten());
+    storage.and_then(|s| s.get_item(AI_KEY).ok().flatten()).is_none_or(|v| v != "0")
+}
+
+fn remember_ai_choice(on: bool) {
+    if let Some(s) = window().local_storage().ok().flatten() {
+        let _ = s.set_item(AI_KEY, if on { "1" } else { "0" });
+    }
+}
+
+/// The upscaling model of a stitched map shown on either side, if any.
+fn shown_upscale_model(st: State) -> Option<String> {
+    let (left, right) = (st.left.get(), st.right.get());
+    let right = if st.compare.get() { right } else { String::new() };
+    st.areas.with(|areas| {
+        [left, right].iter().filter_map(|k| k.strip_prefix("s:")).find_map(|name| {
+            areas.iter().find(|a| a.name == name).and_then(|a| a.upscale.as_ref()).map(|u| u.model.clone())
+        })
+    })
+}
+
 const HELP_SEEN_KEY: &str = "help-seen";
 
 /// Whether this browser has seen the help before (missing storage counts as seen, so the
@@ -841,6 +904,11 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                                "och en "<b>"röd ring"</b>" visar var du klickade."</p>
                             <p>"Ofta finns flera bilder av samma plats. Bläddra mellan dem med "<b>"Föregående bild"</b>" och "
                                <b>"Nästa bild"</b>". Stäng med "<b>"Stäng"</b>" eller genom att klicka utanför bilden."</p>
+                        </section>
+                        <section>
+                            <h3>"✨ Skarpare bild (AI)"</h3>
+                            <p>"När rutan "<b>"Skarpare bild (AI)"</b>" är ikryssad gör datorn bilderna från 1929–35 skarpare när du zoomar in riktigt nära; "
+                               "ta bort krysset för att se bilderna precis som de är (rutan visas bara om din webbläsare klarar det)."</p>
                         </section>
                         <section>
                             <h3>"ℹ Om bilderna"</h3>
@@ -978,7 +1046,8 @@ fn App() -> impl IntoView {
     });
 
     Effect::new(move |_| {
-        let layer = st.stitched_area().as_ref().map(stitched_layer);
+        let ai = st.ai_ok.get() && st.ai_on.get();
+        let layer = st.stitched_area().as_ref().map(|a| stitched_layer(a, ai));
         if loaded.get() {
             map.with_value(|m| m.as_ref().map(|m| m.set_stitched(layer.as_ref(), st.opacity.get_untracked())));
         }
@@ -1005,14 +1074,30 @@ fn App() -> impl IntoView {
     // The right side is the comparison map.
     Effect::new(move |_| {
         let (on, right, x) = (st.compare.get(), st.right.get(), st.compare_x.get());
+        let ai = st.ai_ok.get() && st.ai_on.get();
         let (base, stitched) = match right.strip_prefix("s:") {
-            Some(name) => (None, st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(stitched_layer))),
+            Some(name) => (None, st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(|a| stitched_layer(a, ai)))),
             None => (Some(Basemap::from_key(&right)), None),
         };
         if loaded.get() {
             map.with_value(|m| m.as_ref().map(|m| m.set_compare(on, base, stitched.as_ref(), x)));
         }
     });
+    // AI upscaling is checked once, in the background after the map has loaded, when a map
+    // with a model is first shown; the "Skarpare bild" box appears only if it passes.
+    let ai_checked = StoredValue::new(false);
+    Effect::new(move |_| {
+        let Some(model) = shown_upscale_model(st) else { return };
+        if !loaded.get() || ai_checked.get_value() {
+            return;
+        }
+        ai_checked.set_value(true);
+        spawn_local(async move {
+            aisr::idle().await;
+            st.ai_ok.set(aisr::check(&model).await);
+        });
+    });
+
     // Opening the detailed panel loads the individual photos.
     Effect::new(move |_| {
         if st.advanced.get() && loaded.get_untracked() {
@@ -1172,6 +1257,17 @@ fn App() -> impl IntoView {
         <div class="pick pick-left">
             {move || st.compare.get().then(|| view! { <span class="pick-label">"Vänster"</span> })}
             {source_picker(st, st.left, "big-select")}
+            {move || (st.ai_ok.get() && shown_upscale_model(st).is_some()).then(|| view! {
+                <label class="ai-toggle">
+                    <input type="checkbox" prop:checked=move || st.ai_on.get()
+                        on:change=move |ev| {
+                            let on = event_target_checked(&ev);
+                            remember_ai_choice(on);
+                            st.ai_on.set(on);
+                        } />
+                    "Skarpare bild (AI)"
+                </label>
+            })}
         </div>
         {move || st.compare.get().then(|| view! {
             <div class="pick pick-right">

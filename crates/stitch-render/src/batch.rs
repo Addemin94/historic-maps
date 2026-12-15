@@ -15,11 +15,17 @@ use std::path::PathBuf;
 pub struct RenderOptions {
     /// Target peak memory; sizes the chunks.
     pub max_mem_gb: f64,
+    /// Upscaled scans (`<dir>/<bild id>.png`, an integer multiple of the trimmed scan's
+    /// size) used in place of the trimmed scans where present (see `upscale_cleaned`).
+    pub upscaled: Option<PathBuf>,
+    /// Where `tiles/` and `photometry.json` go (default: the area directory, which also
+    /// holds the scans and masks).
+    pub out: Option<PathBuf>,
 }
 
 impl Default for RenderOptions {
     fn default() -> Self {
-        Self { max_mem_gb: 6.0 }
+        Self { max_mem_gb: 6.0, upscaled: None, out: None }
     }
 }
 
@@ -32,6 +38,8 @@ struct Entry<'a> {
     ll: [f64; 4],
     /// Cleaned scan on disk.
     file: PathBuf,
+    /// From an upscaled scan: already sharp, so not sharpened again.
+    upscaled: bool,
 }
 
 /// Peak and current resident memory of this process (MB), from /proc.
@@ -53,7 +61,7 @@ fn save_cleaned(path: &Path, p: &Pixels) -> Result<()> {
     b.extend_from_slice(b"CLN1");
     b.extend_from_slice(&(p.w as u32).to_le_bytes());
     b.extend_from_slice(&(p.h as u32).to_le_bytes());
-    b.push(p.frame.is_some() as u8 | (p.patch.is_some() as u8) << 1);
+    b.push(p.frame.is_some() as u8 | (p.patch.is_some() as u8) << 1 | (p.damage.is_some() as u8) << 2);
     let (cx, cy, r) = p.patch.unwrap_or_default();
     for v in [cx, cy, r] {
         b.extend_from_slice(&(v as f32).to_le_bytes());
@@ -61,6 +69,9 @@ fn save_cleaned(path: &Path, p: &Pixels) -> Result<()> {
     b.extend(p.px.iter().map(|v| v.round().clamp(0.0, 255.0) as u8));
     if let Some(f) = &p.frame {
         b.extend_from_slice(f);
+    }
+    if let Some(d) = &p.damage {
+        b.extend_from_slice(d);
     }
     std::fs::write(path, b).with_context(|| format!("writing {}", path.display()))
 }
@@ -75,13 +86,17 @@ fn load_cleaned(path: &Path) -> Result<Pixels> {
     let (w, h, flags) = (u32_at(4), u32_at(8), b[12]);
     let n = w * h;
     let body = &b[25..];
-    if body.len() < n * (1 + (flags & 1) as usize) {
+    let (has_frame, has_damage) = (flags & 1 != 0, flags & 4 != 0);
+    if body.len() < n * (1 + has_frame as usize + has_damage as usize) {
         bail!("{}: truncated", path.display());
     }
     let px = body[..n].iter().map(|&v| v as f32).collect();
-    let frame = (flags & 1 != 0).then(|| body[n..2 * n].to_vec());
+    let frame = has_frame.then(|| body[n..2 * n].to_vec());
     let patch = (flags & 2 != 0).then(|| (f32_at(13), f32_at(17), f32_at(21)));
-    Ok(Pixels::with_parts(w, h, px, frame, patch))
+    let at = n * (1 + has_frame as usize);
+    let mut pix = Pixels::with_parts(w, h, px, frame, patch);
+    pix.damage = has_damage.then(|| body[at..at + n].to_vec());
+    Ok(pix)
 }
 
 /// Histogram for the global stretch percentiles (0.25 grey-level bins).
@@ -104,7 +119,9 @@ pub fn render(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, zoom
         std::fs::remove_dir_all(&scratch)?;
     }
     std::fs::create_dir_all(&scratch)?;
-    let result = render_with(area_dir, &scratch, photos.len(), &placed, zmin, zmax, budget, started);
+    let out = opts.out.as_deref().unwrap_or(area_dir);
+    std::fs::create_dir_all(out)?;
+    let result = render_with(area_dir, out, opts.upscaled.as_deref(), &scratch, photos.len(), &placed, zmin, zmax, budget, started);
     let _ = std::fs::remove_dir_all(&scratch);
     result
 }
@@ -112,6 +129,8 @@ pub fn render(area_dir: &Path, photos: &[StitchPhoto], solution: &Solution, zoom
 #[allow(clippy::too_many_arguments)]
 fn render_with(
     area_dir: &Path,
+    out_dir: &Path,
+    upscaled: Option<&Path>,
     scratch: &Path,
     total_photos: usize,
     placed: &[(&StitchPhoto, Similarity)],
@@ -137,14 +156,22 @@ fn render_with(
                 tracing::warn!("{}: image is {}x{}, photos.json says {}x{}", p.image, img.width(), img.height(), p.width, p.height);
             }
             let defects = load_defects(&masks, &p.photo.bild_id);
+            let damage = load_damage(area_dir, &p.photo.bild_id, &img);
             let (pix, star) = Pixels::clean(&img, defects.as_ref(), 1)?;
+            let pix = pix.with_damage(damage.as_deref());
+            let up = upscaled.and_then(|dir| load_upscaled(dir, &p.photo.bild_id, pix.w, pix.h));
+            let is_up = up.is_some();
+            let (pix, sim) = match up {
+                Some((up, s)) => (upscale_cleaned(&img, &pix, &up, s), Similarity { a: sim.a / s as f64, b: sim.b / s as f64, ..*sim }),
+                None => (pix, *sim),
+            };
             let file = scratch.join(format!("{k}.bin"));
             if let Err(e) = save_cleaned(&file, &pix) {
                 tracing::warn!("{e:#}");
                 return None;
             }
-            let (ll, _) = footprint(sim, pix.w, pix.h);
-            let entry = Entry { id: p.photo.bild_id.as_str(), sim: *sim, w: pix.w, h: pix.h, ll, file };
+            let (ll, _) = footprint(&sim, pix.w, pix.h);
+            let entry = Entry { id: p.photo.bild_id.as_str(), sim, w: pix.w, h: pix.h, ll, file, upscaled: is_up };
             Some((entry, FlatField::photo_cells(&pix), star))
         })
         .collect();
@@ -153,7 +180,12 @@ fn render_with(
     }
     let stars = cleaned.iter().filter(|c| c.2).count();
     let (entries, cells): (Vec<Entry>, Vec<Vec<f32>>) = cleaned.into_iter().map(|(e, c, _)| (e, c)).unzip();
-    tracing::info!("cleaned {} of {total_photos} photos in {:.1?}; removed fiducial stars from {stars}", entries.len(), started.elapsed());
+    tracing::info!(
+        "cleaned {} of {total_photos} photos in {:.1?}; removed fiducial stars from {stars}; {} upscaled",
+        entries.len(),
+        started.elapsed(),
+        entries.iter().filter(|e| e.upscaled).count()
+    );
     log_memory("cleaning");
 
     // 2. Photometry, streaming over the cleaned scans.
@@ -229,7 +261,7 @@ fn render_with(
                     p.normalise(&flat, min_range);
                     for i in (0..p.w * p.h).step_by(7) {
                         let (x, y) = ((i % p.w) as f64 + 0.5, (i / p.w) as f64 + 0.5);
-                        if p.edge(x, y) > 0.0 {
+                        if p.edge(x, y) > 0.0 && !p.damaged(x, y) {
                             let (u, v) = p.norm(x, y);
                             let val = c.apply(p.px[i] as f64, u, v) as f32;
                             hist[(((val - HIST_LO) / HIST_BIN) as isize).clamp(0, HIST_BINS as isize - 1) as usize] += 1;
@@ -260,7 +292,7 @@ fn render_with(
         stretch,
         photos: entries.iter().zip(&corr).map(|(e, c)| (e.id.to_string(), *c)).collect(),
     };
-    std::fs::write(area_dir.join(PHOTOMETRY_FILE), serde_json::to_vec_pretty(&photometry)?)?;
+    std::fs::write(out_dir.join(PHOTOMETRY_FILE), serde_json::to_vec_pretty(&photometry)?)?;
     tracing::info!("photometry done after {:.1?}", started.elapsed());
     log_memory("photometry");
 
@@ -297,8 +329,8 @@ fn render_with(
         tracing::warn!("a chunk exceeds the memory budget even at zoom {zc}");
     }
 
-    let tiles_dir = area_dir.join("tiles");
-    let tmp = area_dir.join("tiles.new");
+    let tiles_dir = out_dir.join("tiles");
+    let tmp = out_dir.join("tiles.new");
     if tmp.exists() {
         std::fs::remove_dir_all(&tmp)?;
     }
@@ -314,7 +346,7 @@ fn render_with(
                 let e = &entries[k];
                 let mut p = load_cleaned(&e.file).map_err(|err| tracing::warn!("{err:#}")).ok()?;
                 p.normalise(&flat, min_range);
-                p.finish(&corr[k], stretch, true);
+                p.finish(&corr[k], stretch, !e.upscaled);
                 Some(Source::new(e.sim, Arc::new(p), 0.0))
             })
             .collect();
@@ -378,4 +410,70 @@ fn render_with(
 fn read_tile(root: &Path, z: u8, x: u32, y: u32) -> Option<Tile> {
     let img = image::open(root.join(format!("{z}/{x}/{y}.png"))).ok()?.to_luma_alpha8();
     Some(img.pixels().map(|p| [p.0[0] as f32, p.0[1] as f32 / 255.0]).collect())
+}
+
+/// Damage found by `crosscheck` (`true` = damaged), at the scan's size; `None` if there is
+/// none. It is kept apart from the `qa` mask: the renderer prefers other photos there but
+/// still uses the damaged one where nothing else covers the spot, so damage never costs
+/// coverage.
+fn load_damage(area_dir: &Path, bild_id: &str, img: &image::GrayImage) -> Option<Vec<bool>> {
+    let m = load_defects(&area_dir.join(crate::crosscheck::CROSSCHECK_DIR), bild_id)?;
+    if m.dimensions() != img.dimensions() {
+        tracing::warn!("{bild_id}: cross-check mask doesn't fit the scan, ignored");
+        return None;
+    }
+    Some(m.iter().map(|&v| v < 128).collect())
+}
+
+/// An upscaled scan for `bild_id` and its integer factor, if there is one whose size is
+/// exactly a multiple of the trimmed scan's `w` x `h`.
+fn load_upscaled(dir: &Path, bild_id: &str, w: usize, h: usize) -> Option<(image::GrayImage, usize)> {
+    let path = dir.join(format!("{bild_id}.png"));
+    if !path.exists() {
+        return None;
+    }
+    let img = image::open(&path).map_err(|e| tracing::warn!("{}: {e}", path.display())).ok()?.to_luma8();
+    let s = img.width() as usize / w;
+    if s < 2 || (img.width() as usize, img.height() as usize) != (w * s, h * s) {
+        tracing::warn!("{}: {}x{} is not a multiple of the scan's {w}x{h}, ignored", path.display(), img.width(), img.height());
+        return None;
+    }
+    Some((img, s))
+}
+
+/// The cleaned scan at the upscaled scan's resolution: upscaled pixels, except where cleaning
+/// changed the scan (the inpainted fiducial star, plus a small margin), which is taken from
+/// the cleaned scan, bicubically enlarged. Masks and the fiducial patch are scaled along.
+fn upscale_cleaned(raw: &image::GrayImage, clean: &Pixels, up: &image::GrayImage, s: usize) -> Pixels {
+    const CHANGED_MARGIN: usize = 2;
+    let (w, h) = (clean.w, clean.h);
+    let changed: Vec<bool> = raw.iter().zip(&clean.px).map(|(&r, &c)| (r as f32 - c).abs() > 0.5).collect();
+    let mut near = changed.clone();
+    for _ in 0..CHANGED_MARGIN {
+        near = (0..w * h)
+            .map(|i| {
+                let (x, y) = (i % w, i / w);
+                near[i] || (x > 0 && near[i - 1]) || (x + 1 < w && near[i + 1]) || (y > 0 && near[i - w]) || (y + 1 < h && near[i + w])
+            })
+            .collect();
+    }
+    let (uw, uh) = (w * s, h * s);
+    let f = s as f64;
+    let px = (0..uw * uh)
+        .map(|j| {
+            let (ux, uy) = (j % uw, j / uw);
+            if near[(uy / s) * w + ux / s] {
+                bicubic(&clean.px, w, h, (ux as f64 + 0.5) / f - 0.5, (uy as f64 + 0.5) / f - 0.5)
+            } else {
+                up.as_raw()[j] as f32
+            }
+        })
+        .collect();
+    let frame = clean.frame.as_ref().map(|d| {
+        let m: Vec<bool> = (0..uw * uh).map(|j| d[(j / uw / s) * w + (j % uw) / s] == 0).collect();
+        frame::distance(&m, uw, uh)
+    });
+    let patch = clean.patch.map(|(cx, cy, r)| (cx * f, cy * f, r * f));
+    let damage = clean.damage.as_ref().map(|d| (0..uw * uh).map(|j| d[(j / uw / s) * w + (j % uw) / s] == 0).collect::<Vec<bool>>());
+    Pixels::with_parts(uw, uh, px, frame, patch).with_damage(damage.as_deref())
 }

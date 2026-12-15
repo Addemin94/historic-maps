@@ -50,6 +50,9 @@ enum Cmd {
     Qa(AreaArgs),
     /// Solve all placements.
     Solve(SolveArgs),
+    /// Find damage (scratches, blobs, ink) by comparing each solved plate with the
+    /// overlapping plates of the same year; writes masks that `render` adds to `qa`'s.
+    Crosscheck(CrosscheckArgs),
     /// Write the photo index (`photo-index.json`) the viewer uses to show which original
     /// photo lies behind a point. Also done at the end of `render`.
     Index(AreaArgs),
@@ -178,6 +181,21 @@ struct SolveArgs {
 }
 
 #[derive(Args)]
+struct CrosscheckArgs {
+    #[command(flatten)]
+    area: AreaArgs,
+    /// Write overlays (damage in red) here: for the plates in --ids, or all masked plates.
+    #[arg(long)]
+    debug: Option<PathBuf>,
+    /// Bild ids for --debug, comma-separated.
+    #[arg(long, value_delimiter = ',')]
+    ids: Vec<String>,
+    /// Only check these plates (comma-separated) and keep the other masks.
+    #[arg(long, value_delimiter = ',')]
+    only: Vec<String>,
+}
+
+#[derive(Args)]
 struct RenderArgs {
     #[command(flatten)]
     area: AreaArgs,
@@ -187,6 +205,18 @@ struct RenderArgs {
     /// Target peak memory of the render, GB (sizes the chunks it renders in).
     #[arg(long, default_value_t = 6.0)]
     max_mem_gb: f64,
+    /// Directory of upscaled scans (`<bild id>.png`, an integer multiple of the trimmed
+    /// scan's size), used instead of the trimmed scans where present.
+    #[arg(long)]
+    upscaled: Option<PathBuf>,
+    /// Only render photos whose footprint intersects west,south,east,north (degrees).
+    #[arg(long)]
+    photos_in: Option<String>,
+    /// Render into another area (`<cache>/stitch/<name>`, e.g. a sample), which gets its own
+    /// photos.json, solution.json, tiles, photometry and photo index; scans and masks still
+    /// come from --area.
+    #[arg(long)]
+    out_area: Option<String>,
 }
 
 fn default_cache() -> PathBuf {
@@ -1027,14 +1057,54 @@ fn solve(cache: &Path, args: &SolveArgs) -> Result<Solution> {
     Ok(sol)
 }
 
-fn render(cache: &Path, args: &RenderArgs) -> Result<()> {
+fn crosscheck(cache: &Path, args: &CrosscheckArgs) -> Result<()> {
     let dir = area_dir(cache, &args.area.area)?;
     let photos = load_photos(&dir)?;
     let sol: Solution = read_json(&dir.join("solution.json")).context("run `stitch solve` first")?;
+    let debug = args.debug.as_deref().map(|d| (d, args.ids.as_slice()));
+    let s = stitch_render::crosscheck::crosscheck(&dir, &photos, &sol, debug, &args.only)?;
+    tracing::info!(
+        "{} of {} plates have damage; masked fraction p90 {:.2}%, p99 {:.2}%, max {:.1}%",
+        s.masked_plates,
+        s.plates,
+        100.0 * s.masked_frac[0],
+        100.0 * s.masked_frac[1],
+        100.0 * s.masked_frac[2]
+    );
+    Ok(())
+}
+
+fn render(cache: &Path, args: &RenderArgs) -> Result<()> {
+    let dir = area_dir(cache, &args.area.area)?;
+    let mut photos = load_photos(&dir)?;
+    let mut sol: Solution = read_json(&dir.join("solution.json")).context("run `stitch solve` first")?;
     let (z0, z1) = parse_range::<u8>(&args.zoom)?;
-    let stats = stitch_render::render(&dir, &photos, &sol, z0..=z1, &stitch_render::RenderOptions { max_mem_gb: args.max_mem_gb })?;
+    if let Some(bbox) = &args.photos_in {
+        let b: Vec<f64> = bbox.split(',').map(|v| v.trim().parse()).collect::<Result<_, _>>().context("--photos-in: w,s,e,n")?;
+        let [w, s, e, n] = b[..] else { bail!("--photos-in: w,s,e,n") };
+        photos.retain(|p| {
+            let Some(t) = sol.transforms.get(&p.photo.bild_id) else { return false };
+            let (pw, ph) = (p.width as f64, p.height as f64);
+            let ll = [(0.0, 0.0), (pw, 0.0), (0.0, ph), (pw, ph)].map(|(x, y)| {
+                let (ge, gn) = t.apply(x, y);
+                common::sweref::to_lonlat(ge, gn)
+            });
+            let (lo, hi) = ll.iter().fold(((f64::MAX, f64::MAX), (f64::MIN, f64::MIN)), |(lo, hi), p| ((lo.0.min(p.0), lo.1.min(p.1)), (hi.0.max(p.0), hi.1.max(p.1))));
+            lo.0 < e && hi.0 > w && lo.1 < n && hi.1 > s
+        });
+        sol.transforms.retain(|id, _| photos.iter().any(|p| &p.photo.bild_id == id));
+        tracing::info!("{} placed photos intersect {bbox}", sol.transforms.len());
+    }
+    let out = args.out_area.as_deref().map(|a| area_dir(cache, a)).transpose()?;
+    if let Some(out) = &out {
+        std::fs::create_dir_all(out)?;
+        write_json(&out.join("photos.json"), &photos)?;
+        write_json(&out.join("solution.json"), &sol)?;
+    }
+    let opts = stitch_render::RenderOptions { max_mem_gb: args.max_mem_gb, upscaled: args.upscaled.clone(), out: out.clone() };
+    let stats = stitch_render::render(&dir, &photos, &sol, z0..=z1, &opts)?;
     tracing::info!("wrote {} tiles", stats.tiles);
-    photo_index(cache, &args.area.area)
+    photo_index(cache, args.out_area.as_deref().unwrap_or(&args.area.area))
 }
 
 /// One placed photo in `photo-index.json`. Kept compact: it's downloaded by the viewer.
@@ -1099,6 +1169,7 @@ async fn main() -> Result<()> {
         Cmd::Match(a) => tokio::task::block_in_place(|| match_all(&cache, &a)),
         Cmd::Qa(a) => tokio::task::block_in_place(|| qa(&cache, &a)),
         Cmd::Solve(a) => tokio::task::block_in_place(|| solve(&cache, &a)).map(drop),
+        Cmd::Crosscheck(a) => tokio::task::block_in_place(|| crosscheck(&cache, &a)),
         Cmd::Render(a) => tokio::task::block_in_place(|| render(&cache, &a)),
         Cmd::Index(a) => tokio::task::block_in_place(|| photo_index(&cache, &a.area)),
         Cmd::All { fetch: f, root, anchor_weight, zoom } => {
@@ -1109,7 +1180,7 @@ async fn main() -> Result<()> {
                 qa(&cache, &area)?;
                 match_all(&cache, &area)?;
                 solve(&cache, &SolveArgs { area: AreaArgs { area: area.area.clone() }, root, anchor_weight, bootstrap: false })?;
-                render(&cache, &RenderArgs { area, zoom, max_mem_gb: stitch_render::RenderOptions::default().max_mem_gb })
+                render(&cache, &RenderArgs { area, zoom, max_mem_gb: stitch_render::RenderOptions::default().max_mem_gb, upscaled: None, photos_in: None, out_area: None })
             })
         }
     }

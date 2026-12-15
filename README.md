@@ -8,6 +8,8 @@ against the 1960s, 1975, 1995, 2001, 2005 and today.
 
 - Drag the white line to compare two maps; pick what each side shows at the top.
 - Click the 1929–35 map to see the original Lantmäteriet photo behind that spot.
+- "Skarpare bild (AI)": past zoom 15 the browser upscales the 1929–35 map with a small model
+  (shown only where the browser passes its self-test).
 
 Everything is Rust: the viewer is Leptos compiled to WebAssembly (MapLibre GL for the map),
 the stitching pipeline and the local server are native.
@@ -20,6 +22,8 @@ the stitching pipeline and the local server are native.
   resolution by a small Cloudflare Worker (`ortho-proxy/`) that fetches them from
   Lantmäteriet's historical orthophoto service with a Geotorget account kept as Worker secrets.
 - **Today:** satellite imagery © Esri; map © OpenStreetMap contributors.
+- **Upscaler model:** fine-tuned from Philip Hofmann's 4xNomosUni_span_multijpg (CC BY 4.0)
+  on the historical orthophotos above.
 
 ## How the map is made
 
@@ -34,10 +38,19 @@ the stitching pipeline and the local server are native.
    the ground (`--reference ortho60 --dense 2`).
 5. **solve**: places all photos together (photo-to-photo matches + anchors), leaving out
    anything it can't confirm.
-6. **render**: XYZ tiles with seams near photo centres, fiducial-mark removal, exposure
-   matching; memory-bounded (`--max-mem-gb`). Also writes the photo index the viewer uses.
-7. **publish**: WebP tiles, photo index and `maps.json` into a static site (the historical
-   orthophotos can also be pre-rendered instead of served by the worker).
+6. **crosscheck**: finds damage a single plate can't reveal (scratches, black and white
+   blobs, dust) by comparing each plate with the overlapping plates of the same year: what
+   only one plate shows is marked, unless no other plate covers the spot.
+7. **render**: XYZ tiles with seams near photo centres, fiducial-mark removal, exposure
+   matching; memory-bounded (`--max-mem-gb`). Damage found by `crosscheck` is avoided
+   wherever another photo covers the spot (never at the cost of a gap). Also writes the
+   photo index the viewer uses.
+8. **publish**: WebP tiles, photo index, the browser upscaler and `maps.json` into a static
+   site (the historical orthophotos can also be pre-rendered instead of served by the worker).
+
+The browser upscaler (`assets/sr/sr.srw`, exporter and details in `tools/sr/`) is a SPAN ×4
+model fine-tuned on Lantmäteriet's 1960/1975 orthophotos degraded to look like our z15
+tiles. It runs in WebGL2; a self-test with a reference image decides whether it's offered.
 
 Measured against the 1960s orthophotos, the 1929–35 map lines up to about 10 m (median over
 7.7 km windows), 20 m at worst.

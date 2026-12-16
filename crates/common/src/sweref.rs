@@ -5,22 +5,33 @@
 //! Accuracy is well below a millimetre for SWEREF 99 TM. RT90 uses Lantmäteriet's "direct"
 //! parameters, which go straight from SWEREF 99 lon/lat to RT90 on the GRS 80 ellipsoid
 //! without a datum shift; they agree with the official transformation to about a metre.
+//! `RT90_BESSEL` is the grid's own definition, from RT 90 lon/lat on the Bessel ellipsoid
+//! (what older maps print, e.g. the 1930s economic map's graticule).
 
-const A: f64 = 6_378_137.0;
-const F: f64 = 1.0 / 298.257_222_101;
+/// GRS 80: semi-major axis and flattening.
+const GRS80: (f64, f64) = (6_378_137.0, 1.0 / 298.257_222_101);
+/// Bessel 1841 (RT 90 and the triangulations before it).
+const BESSEL: (f64, f64) = (6_377_397.155, 1.0 / 299.152_812_8);
 
-/// A transverse Mercator grid on GRS 80.
+/// A transverse Mercator grid.
 pub struct Grid {
     pub lon0: f64,
     pub k0: f64,
     pub false_n: f64,
     pub false_e: f64,
+    /// The ellipsoid's semi-major axis (m) and flattening.
+    pub ellipsoid: (f64, f64),
 }
 
-pub const SWEREF99_TM: Grid = Grid { lon0: 15.0, k0: 0.9996, false_n: 0.0, false_e: 500_000.0 };
+pub const SWEREF99_TM: Grid = Grid { lon0: 15.0, k0: 0.9996, false_n: 0.0, false_e: 500_000.0, ellipsoid: GRS80 };
 
 /// RT90 2.5 gon V via Lantmäteriet's direct parameters from SWEREF 99.
-pub const RT90: Grid = Grid { lon0: 15.0 + 48.0 / 60.0 + 22.624_306 / 3600.0, k0: 1.000_005_610_24, false_n: -667.711, false_e: 1_500_064.274 };
+pub const RT90: Grid =
+    Grid { lon0: 15.0 + 48.0 / 60.0 + 22.624_306 / 3600.0, k0: 1.000_005_610_24, false_n: -667.711, false_e: 1_500_064.274, ellipsoid: GRS80 };
+
+/// RT90 2.5 gon V from RT 90's own lon/lat (Bessel 1841). Its central meridian is 2.5 gon
+/// (2°15′) west of Stockholm's old observatory, which older Swedish maps count longitude from.
+pub const RT90_BESSEL: Grid = Grid { lon0: 15.0 + 48.0 / 60.0 + 29.8 / 3600.0, k0: 1.0, false_n: 0.0, false_e: 1_500_000.0, ellipsoid: BESSEL };
 
 struct Consts {
     a_roof: f64,
@@ -29,12 +40,12 @@ struct Consts {
     delta: [f64; 4],
 }
 
-fn consts() -> Consts {
-    let e2 = F * (2.0 - F);
-    let n = F / (2.0 - F);
+fn consts((a, f): (f64, f64)) -> Consts {
+    let e2 = f * (2.0 - f);
+    let n = f / (2.0 - f);
     let (n2, n3, n4) = (n * n, n * n * n, n * n * n * n);
     Consts {
-        a_roof: A / (1.0 + n) * (1.0 + n2 / 4.0 + n4 / 64.0),
+        a_roof: a / (1.0 + n) * (1.0 + n2 / 4.0 + n4 / 64.0),
         e2,
         beta: [
             n / 2.0 - 2.0 * n2 / 3.0 + 5.0 * n3 / 16.0 + 41.0 * n4 / 180.0,
@@ -64,7 +75,7 @@ pub fn to_lonlat(e: f64, n: f64) -> (f64, f64) {
 impl Grid {
     /// lon/lat in degrees -> (easting, northing) in metres.
     pub fn to_grid(&self, lon: f64, lat: f64) -> (f64, f64) {
-        let c = consts();
+        let c = consts(self.ellipsoid);
         let e2 = c.e2;
         let ca = e2;
         let cb = (5.0 * e2 * e2 - e2.powi(3)) / 6.0;
@@ -90,7 +101,7 @@ impl Grid {
 
     /// (easting, northing) in metres -> (lon, lat) in degrees.
     pub fn to_lonlat(&self, e: f64, n: f64) -> (f64, f64) {
-        let c = consts();
+        let c = consts(self.ellipsoid);
         let e2 = c.e2;
         let ca = e2 + e2.powi(2) + e2.powi(3) + e2.powi(4);
         let cb = -(7.0 * e2.powi(2) + 17.0 * e2.powi(3) + 30.0 * e2.powi(4)) / 6.0;
@@ -142,6 +153,21 @@ mod tests {
         let (lon, lat) = RT90.to_lonlat(1_312_345.0, 6_487_654.0);
         let (e, n) = RT90.to_grid(lon, lat);
         assert!((e - 1_312_345.0).abs() < 1e-3 && (n - 6_487_654.0).abs() < 1e-3, "{e} {n}");
+    }
+
+    #[test]
+    fn rt90_bessel() {
+        for &(lon, lat) in &[(11.65, 57.7), (15.81, 62.0), (20.2, 67.85)] {
+            let (e, n) = RT90_BESSEL.to_grid(lon, lat);
+            let (lon2, lat2) = RT90_BESSEL.to_lonlat(e, n);
+            assert!((lon - lon2).abs() < 1e-9 && (lat - lat2).abs() < 1e-9, "{lon},{lat} -> {lon2},{lat2}");
+        }
+        // A point printed on the 1930s economic map's graticule (6°30′ west of Stockholm,
+        // 57°45′ N) lands within ~100 m of where the same lon/lat would be on GRS 80.
+        let lon = 18.0 + 3.0 / 60.0 + 29.8 / 3600.0 - 6.5;
+        let (e, n) = RT90_BESSEL.to_grid(lon, 57.75);
+        let (e2, n2) = RT90.to_grid(lon, 57.75);
+        assert!((e - e2).hypot(n - n2) < 250.0, "{e} {n} vs {e2} {n2}");
     }
 
     #[test]

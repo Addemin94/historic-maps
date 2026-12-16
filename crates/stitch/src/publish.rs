@@ -6,8 +6,11 @@
 //! - `maps/ortho<yy>/{z}/{x}/{y}.webp`: Lantmäteriet's historical orthophotos for the same
 //!   tiles (WMS, fetched one 512 px image per tile one zoom above the leaves, cached under
 //!   `<cache>/ortho-publish/`, the rest of the pyramid built locally);
+//! - `maps/<key>/{z}/{x}/{y}.webp`: printed historical maps (`stitch histmap-tiles`), copied
+//!   as they are;
 //! - `models/sr.srw`: the browser upscaler (`tools/sr`) for areas whose tiles end at z15;
-//! - `maps.json` listing the layers, and `.nojekyll`.
+//! - `maps.json` listing the layers, and `.nojekyll`;
+//! - `pois.json` and `pois/`: the points of interest (see `pois`).
 
 use anyhow::{Context, Result, bail};
 use engine::stitch::StitchPhoto;
@@ -33,8 +36,19 @@ pub struct PublishArgs {
     #[arg(long, default_value_os_t = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../site"))]
     out: PathBuf,
     /// Stitched areas to publish, comma separated.
-    #[arg(long, value_delimiter = ',', required = true)]
+    #[arg(long, value_delimiter = ',', required_unless_present_any = ["histmaps", "bykartor"])]
     areas: Vec<String>,
+    /// Printed historical map layers to publish (`stitch histmap-tiles`), comma separated,
+    /// e.g. `ekokarta-1935`; listed after the stitched areas, so those stay the default.
+    #[arg(long, value_delimiter = ',')]
+    histmaps: Vec<String>,
+    /// Publish the village survey maps (`stitch bykarta-tiles`) from this work directory
+    /// (e.g. `<cache>/bykartor`) as the layer `bykartor`.
+    #[arg(long)]
+    bykartor: Option<PathBuf>,
+    /// Basemap drawn under the village maps outside their drawn areas.
+    #[arg(long, default_value = "osm")]
+    bykartor_underlay: String,
     /// Historical orthophoto years to publish for the same tiles (Lantmäteriet layers
     /// `OI.Histortho_<yy>`), comma separated; empty for none.
     #[arg(long, value_delimiter = ',', default_value = "60,75")]
@@ -81,8 +95,13 @@ const UPSCALE_MODEL: &str = "models/sr.srw";
 /// (512 px tiles, full resolution up to its zoom limit). `year` has two digits (60, 75, 95,
 /// 1, 5), as in the worker's paths.
 fn live_ortho_entry(url: &str, year: u16) -> serde_json::Value {
-    let full = if year >= 50 { 1900 + year } else { 2000 + year };
-    let label = if year == 60 { format!("Flygfoto {full}-talet") } else { format!("Flygfoto {full}") };
+    // The "60" and "75" layers are flown over several years along our coast.
+    let years = match year {
+        60 => "1956–64".to_string(),
+        75 => "1971–76".to_string(),
+        _ => (if year >= 50 { 1900 + year } else { 2000 + year }).to_string(),
+    };
+    let label = format!("Flygfoto {years}");
     json!({
         "key": format!("ortho{year:02}"),
         "label": label,
@@ -92,7 +111,7 @@ fn live_ortho_entry(url: &str, year: u16) -> serde_json::Value {
         "bounds": [10.5, 55.0, 24.5, 69.5],
         "minzoom": 8,
         "maxzoom": 17,
-        "attribution": format!("Historiska ortofoton {full} © Lantmäteriet, CC BY 4.0"),
+        "attribution": format!("Historiska ortofoton {years} © Lantmäteriet, CC BY 4.0"),
     })
 }
 
@@ -342,6 +361,69 @@ fn publish_area(cache: &Path, out: &Path, area: &str, quality: f32) -> Result<Pu
     Ok(Published { entry, tiles: tiles.iter().map(|t| t.0).collect(), minzoom, maxzoom })
 }
 
+/// Copies the village survey maps' tiles (`<dir>/tiles`) and returns their maps.json entry:
+/// a printed map, transparent outside the villages, drawn over `underlay`.
+fn publish_bykartor(out: &Path, dir: &Path, underlay: &str) -> Result<Value> {
+    let key = crate::bykarta::KEY;
+    let meta: Value = serde_json::from_slice(&std::fs::read(dir.join("meta.json")).context("bykartor: run bykarta-tiles first")?)?;
+    let dest = out.join("maps").join(key);
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest)?;
+    }
+    let tiles = list_tiles(&dir.join("tiles"), ".webp");
+    for ((z, x, y), path) in &tiles {
+        write_tile(&dest, (*z, *x, *y), &std::fs::read(path)?)?;
+    }
+    // The click index and the scans it opens.
+    std::fs::copy(dir.join("photo-index.json"), dest.join("photo-index.json")).context("bykartor: no photo-index.json")?;
+    std::fs::create_dir_all(dest.join("scans"))?;
+    for e in std::fs::read_dir(dir.join("scans"))? {
+        let e = e?;
+        std::fs::copy(e.path(), dest.join("scans").join(e.file_name()))?;
+    }
+    tracing::info!("{key}: {} tiles, {:.1} MB with the scans", tiles.len(), mb(dir_size(&dest).0));
+    Ok(json!({
+        "key": format!("s:{key}"),
+        "label": meta["label"],
+        "photo_index": format!("maps/{key}/photo-index.json"),
+        "tiles": format!("maps/{key}/{{z}}/{{x}}/{{y}}.webp"),
+        "bounds": meta["bounds"],
+        "minzoom": meta["minzoom"],
+        "maxzoom": meta["maxzoom"],
+        "attribution": meta["attribution"],
+        "kind": "map",
+        "underlay": underlay,
+    }))
+}
+
+/// Copies a printed historical map's tiles (`<cache>/histmaps/<key>/tiles`) and returns its
+/// maps.json entry. It is listed like a stitched map (`s:<key>`), without a photo index.
+fn publish_histmap(cache: &Path, out: &Path, key: &str) -> Result<Value> {
+    let series = crate::histmap::series(key)?;
+    let dir = cache.join("histmaps").join(key);
+    let meta: Value = serde_json::from_slice(&std::fs::read(dir.join("meta.json")).with_context(|| format!("{key}: run histmap-tiles first"))?)?;
+    let dest = out.join("maps").join(key);
+    if dest.exists() {
+        std::fs::remove_dir_all(&dest)?;
+    }
+    let tiles = list_tiles(&dir.join("tiles"), ".webp");
+    for ((z, x, y), path) in &tiles {
+        write_tile(&dest, (*z, *x, *y), &std::fs::read(path)?)?;
+    }
+    tracing::info!("{key}: {} tiles, {:.1} MB", tiles.len(), mb(dir_size(&dest).0));
+    Ok(json!({
+        "key": format!("s:{key}"),
+        "label": series.label,
+        "tiles": format!("maps/{key}/{{z}}/{{x}}/{{y}}.webp"),
+        "bounds": meta["bounds"],
+        "minzoom": meta["minzoom"],
+        "maxzoom": meta["maxzoom"],
+        "attribution": series.attribution,
+        // Listed under "Kartor" rather than the aerial photos.
+        "kind": "map",
+    }))
+}
+
 /// Fetches one WMS image (cached on disk) and checks it decodes.
 async fn fetch_wms(client: &reqwest::Client, auth: &(String, String), layer: &str, key: Key, size: usize, path: &Path) -> Result<()> {
     if let Ok(b) = std::fs::read(path)
@@ -572,6 +654,12 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
         minzoom = minzoom.min(p.minzoom);
         maxzoom = maxzoom.max(p.maxzoom);
     }
+    if let Some(dir) = &args.bykartor {
+        maps.push(tokio::task::block_in_place(|| publish_bykartor(&args.out, dir, &args.bykartor_underlay))?);
+    }
+    for key in &args.histmaps {
+        maps.push(tokio::task::block_in_place(|| publish_histmap(cache, &args.out, key))?);
+    }
     if let Some(base) = &args.ortho_pmtiles {
         let path = args.ortho_layers.clone().unwrap_or_else(|| cache.join("ortho-pmtiles/layers.json"));
         let layers: Vec<crate::ortho::tiles::Archive> =
@@ -589,13 +677,14 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
             maps.push(live_ortho_entry(url, year));
         }
     }
-    for &year in args.ortho.iter().filter(|_| args.ortho_url.is_none() && args.ortho_pmtiles.is_none()) {
+    for &year in args.ortho.iter().filter(|_| args.ortho_url.is_none() && args.ortho_pmtiles.is_none() && !wanted.is_empty()) {
         if let Some(entry) = publish_ortho(cache, &args.out, year, &wanted, (minzoom, maxzoom, args.ortho_maxzoom.min(maxzoom)), args.ortho_quality).await? {
             maps.push(entry);
         }
     }
     std::fs::write(args.out.join("maps.json"), serde_json::to_vec_pretty(&json!({ "maps": maps }))?)?;
     std::fs::write(args.out.join(".nojekyll"), b"")?;
+    crate::pois::publish(&crate::pois::PoisArgs::into_site(&args.out)).await?;
 
     let mut total = 0;
     for entry in std::fs::read_dir(args.out.join("maps"))?.flatten() {

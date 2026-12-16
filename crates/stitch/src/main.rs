@@ -6,7 +6,11 @@
 //! cargo run --release -p stitch -- all --area tjorn-1929 --bbox 11.45,57.95,11.85,58.15 --years 1900-1929
 //! ```
 
+mod bykarta;
+mod fornsok;
+mod histmap;
 mod ortho;
+mod pois;
 mod publish;
 
 use anyhow::{Context, Result, bail};
@@ -71,10 +75,29 @@ enum Cmd {
     /// Write the static viewer site's map data: areas' tiles as WebP, photo indexes,
     /// historical orthophotos for the same tiles, and `maps.json`.
     Publish(publish::PublishArgs),
+    /// Write the viewer's points of interest (`assets/pois/pois.json` -> `pois.json` and
+    /// `pois/`), downloading their public-domain photos once. Also done by `publish`.
+    Pois(pois::PoisArgs),
     /// Download Lantmäteriet's historical orthophotos (COGs) covering an area.
     OrthoFetch(ortho::FetchArgs),
     /// Turn the downloaded orthophotos into one web-mercator PMTiles archive per layer.
     OrthoTiles(ortho::tiles::TilesArgs),
+    /// Download sheets of a printed historical map series (e.g. the 1930s economic map).
+    HistmapFetch(histmap::FetchArgs),
+    /// Place the fetched sheets: neatlines, printed graticule, then a correction field fitted
+    /// to matches against the 1960s orthophotos.
+    HistmapGeoref(histmap::georef::GeorefArgs),
+    /// Colour WebP XYZ tiles of the placed sheets.
+    HistmapTiles(histmap::render::TilesArgs),
+    /// Measure how far the placed sheets are from the 1960s orthophotos and a stitched map.
+    HistmapCheck(histmap::render::CheckArgs),
+    /// Download village survey maps (laga skifte / storskifte acts) as colour scans.
+    BykartaFetch(bykarta::FetchArgs),
+    /// Place the village maps by their control points (similarity, affine, smoothed thin-plate
+    /// spline) and report the residuals.
+    BykartaGeoref(bykarta::fit::GeorefArgs),
+    /// Colour WebP XYZ tiles of the placed village maps, transparent outside their drawn area.
+    BykartaTiles(bykarta::tiles::TilesArgs),
     /// All of the above.
     All {
         #[command(flatten)]
@@ -252,12 +275,12 @@ fn area_dir(cache: &Path, area: &str) -> Result<PathBuf> {
     Ok(cache.join("stitch").join(area))
 }
 
-fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
+pub(crate) fn read_json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
     serde_json::from_slice(&std::fs::read(path).with_context(|| format!("reading {}", path.display()))?)
         .with_context(|| format!("parsing {}", path.display()))
 }
 
-fn write_json<T: serde::Serialize>(path: &Path, v: &T) -> Result<()> {
+pub(crate) fn write_json<T: serde::Serialize>(path: &Path, v: &T) -> Result<()> {
     std::fs::create_dir_all(path.parent().unwrap())?;
     std::fs::write(path, serde_json::to_vec_pretty(v)?)?;
     Ok(())
@@ -1361,8 +1384,16 @@ async fn main() -> Result<()> {
         Cmd::Anchor(a) => anchor(&cache, &a).await,
         Cmd::Download(a) => download(&cache, &a).await,
         Cmd::Publish(a) => publish::publish(&cache, &a).await,
+        Cmd::Pois(a) => pois::publish(&a).await,
         Cmd::OrthoFetch(a) => ortho::fetch(&cache, &a).await,
         Cmd::OrthoTiles(a) => tokio::task::block_in_place(|| ortho::tiles::run(&cache, &a)),
+        Cmd::HistmapFetch(a) => histmap::fetch(&cache, &a).await,
+        Cmd::HistmapGeoref(a) => histmap::georef::run(&cache, &a).await,
+        Cmd::HistmapTiles(a) => tokio::task::block_in_place(|| histmap::render::tiles(&cache, &a)),
+        Cmd::HistmapCheck(a) => histmap::render::check(&cache, &a).await,
+        Cmd::BykartaFetch(a) => bykarta::fetch(&cache, &a).await,
+        Cmd::BykartaGeoref(a) => tokio::task::block_in_place(|| bykarta::fit::run(&cache, &a)),
+        Cmd::BykartaTiles(a) => tokio::task::block_in_place(|| bykarta::tiles::run(&cache, &a)),
         Cmd::Match(a) => tokio::task::block_in_place(|| match_all(&cache, &a)),
         Cmd::Qa(a) => tokio::task::block_in_place(|| qa(&cache, &a)),
         Cmd::Solve(a) => tokio::task::block_in_place(|| solve(&cache, &a)).map(drop),

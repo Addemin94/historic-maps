@@ -484,3 +484,240 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 @media (max-width: 600px) {
     .ai-toggle { min-height: 44px; padding: 4px 10px; font-size: 16px; }
 }
+
+/* ---- Right-click / press and hold: the spot's coordinates ---- */
+.coords {
+    position: fixed;
+    z-index: 8;
+    max-width: calc(100vw - 32px);
+    box-sizing: border-box;
+    padding: 12px 14px;
+    color: #fff;
+    background: rgba(20, 22, 26, 0.96);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-radius: 12px;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+}
+/* The clicked spot: a ring with a dot, and a line to the box. */
+.coords-pin {
+    position: fixed;
+    z-index: 8;
+    width: 22px;
+    height: 22px;
+    margin: -14px 0 0 -14px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: radial-gradient(circle, #111 0 3px, var(--accent) 4px);
+    box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+}
+.coords-line {
+    position: fixed;
+    z-index: 8;
+    height: 3px;
+    margin-top: -1.5px;
+    transform-origin: 0 50%;
+    background: #fff;
+    box-shadow: 0 0 3px rgba(0, 0, 0, 0.8);
+    pointer-events: none;
+}
+.coords-close {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+    color: #fff;
+    background: none;
+    border: 0;
+    cursor: pointer;
+}
+.coords-title { font-size: 17px; font-weight: 700; margin: 0 28px 8px 0; }
+.coords-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; margin-top: 6px; }
+.coords-label { grid-column: 1 / -1; font-size: 13px; color: #c8ccd4; }
+.coords-value {
+    width: 13em;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 6px 8px;
+    font: inherit;
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+    color: #fff;
+    background: #2a2d33;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 8px;
+}
+.coords-row button {
+    min-height: 40px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    color: #111;
+    background: var(--accent);
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.coords-action {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 4px 0 8px;
+    padding: 8px 14px;
+    font: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    color: #111;
+    background: var(--accent);
+    border: 0;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+/* ---- Points of interest (pois.rs): pins, the cog button, settings and a pin's card ---- */
+.poi-pin, .poi-cluster {
+    /* Above the comparison map and the sharpened canvas, below the map controls. */
+    z-index: 1;
+    box-sizing: border-box;
+    padding: 0;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--poi-color);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
+    cursor: pointer;
+}
+.poi-pin { width: 46px; height: 46px; padding: 8px; }
+.poi-pin svg { display: block; width: 100%; height: 100%; }
+.poi-cluster {
+    width: 52px;
+    height: 52px;
+    font-size: 21px;
+    font-weight: 700;
+    color: #fff;
+    box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.45), 0 2px 8px rgba(0, 0, 0, 0.55);
+}
+/* MapLibre positions markers with `transform`, so hover changes only the colour. */
+.poi-pin:hover, .poi-cluster:hover { filter: brightness(1.15); border-color: var(--accent); }
+.poi-pin:focus-visible, .poi-cluster:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.cog-button {
+    position: fixed;
+    bottom: 32px;
+    left: 16px;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 6px 18px 6px 12px;
+    font-size: 19px;
+    font-weight: 600;
+    color: #111;
+    background: #fff;
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+.cog-button:hover { background: var(--accent); border: none; }
+.cog-icon { font-size: 28px; line-height: 1; }
+/* The detailed panel's own gear (local server only) moves up out of the way. */
+.gear { bottom: 100px; }
+
+.modal.poi-settings { width: min(560px, 100%); overflow-y: auto; }
+.poi-settings-intro { margin: 4px 0 0; font-size: 19px; }
+.poi-toggle {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 64px;
+    padding: 8px 14px;
+    font-size: 19px;
+    color: #fff;
+    background: #2a2d33;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+.poi-toggle:has(input:checked) { border-color: rgba(255, 255, 255, 0.5); }
+.poi-toggle:focus-within { outline: 3px solid var(--accent); }
+.poi-toggle input { flex: none; width: 30px; height: 30px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.poi-toggle-icon {
+    flex: none;
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding: 8px;
+    border: 3px solid #fff;
+    border-radius: 50%;
+    background: var(--poi-color);
+}
+.poi-toggle-icon svg, .poi-chip-icon svg { display: block; width: 100%; height: 100%; }
+.poi-toggle-text { display: flex; flex-direction: column; min-width: 0; }
+.poi-toggle-text small { font-size: 15px; color: #c8c5be; }
+.poi-toggle:not(:has(input:checked)) .poi-toggle-icon { filter: grayscale(1) opacity(0.5); }
+.poi-settings-note { margin: 4px 0 0; font-size: 16px; color: #c8c5be; }
+/* Colours of the Fornsök dots (fornsok.rs). */
+.poi-legend { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 4px; font-size: 14px; color: #c8c5be; }
+.poi-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.poi-legend i { width: 12px; height: 12px; border: 1.5px solid #fff; border-radius: 50%; }
+.poi-photo-link { font-size: 16px; }
+.poi-photo-link a { color: var(--accent); }
+.poi-settings-done { align-self: center; min-width: 140px; }
+
+.modal.poi-card { width: min(760px, 100%); overflow: hidden; }
+.poi-card .modal-head { align-items: flex-start; }
+.poi-card .modal-head h2 { margin-top: 6px; line-height: 1.2; }
+.poi-card .big-close { flex: none; }
+.poi-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 12px 3px 4px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    background: var(--poi-color);
+    border-radius: 999px;
+}
+.poi-chip-icon { width: 22px; height: 22px; padding: 2px; }
+/* E.g. "Sägen" next to the category: what kind of story it is. */
+.poi-badge {
+    display: inline-block;
+    margin-left: 8px;
+    padding: 2px 10px;
+    font-size: 15px;
+    font-weight: 600;
+    color: #111;
+    background: #e8e6e1;
+    border-radius: 999px;
+    vertical-align: middle;
+}
+.poi-body { min-height: 0; overflow-y: auto; padding-right: 6px; font-size: 19px; line-height: 1.55; }
+.poi-body p { margin: 8px 0; }
+.poi-photo { margin: 0 0 6px; }
+.poi-photo img {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 58vh;
+    object-fit: contain;
+    background: #000;
+    border-radius: 8px;
+}
+.poi-photo figcaption { margin-top: 4px; font-size: 14px; line-height: 1.4; color: #c8c5be; }
+.poi-photo a, .poi-source a { color: var(--accent); }
+.poi-source { font-size: 16px; color: #c8c5be; }
+
+@media (max-width: 600px) {
+    /* Bottom left, above "Hjälp". */
+    .cog-button { bottom: 84px; left: 10px; min-height: 48px; font-size: 17px; }
+    .poi-pin { width: 44px; height: 44px; }
+    .poi-body { font-size: 17px; }
+    .poi-photo img { max-height: 42vh; }
+    .poi-toggle { font-size: 17px; padding: 6px 10px; gap: 10px; }
+    .poi-toggle-text small { font-size: 14px; }
+}

@@ -58,6 +58,16 @@ extern "C" {
     #[wasm_bindgen(method, js_name = jumpTo)]
     pub fn jump_to(this: &Map, options: &JsValue);
 
+    #[wasm_bindgen(method, js_name = getLayer)]
+    pub fn get_layer(this: &Map, id: &str) -> Option<js_sys::Object>;
+
+    #[wasm_bindgen(method, js_name = isStyleLoaded)]
+    pub fn is_style_loaded(this: &Map) -> bool;
+
+    /// Features drawn inside a [[x0, y0], [x1, y1]] box (CSS px), topmost first.
+    #[wasm_bindgen(method, js_name = queryRenderedFeatures)]
+    pub fn query_rendered_features(this: &Map, geometry: &JsValue, options: &JsValue) -> js_sys::Array;
+
     #[wasm_bindgen(method)]
     pub fn resize(this: &Map);
 
@@ -92,6 +102,21 @@ extern "C" {
 
     #[wasm_bindgen(constructor)]
     pub fn new(options: &JsValue) -> ScaleControl;
+
+    /// An HTML element pinned to a map position (see `pois`).
+    pub type Marker;
+
+    #[wasm_bindgen(constructor)]
+    pub fn new(options: &JsValue) -> Marker;
+
+    #[wasm_bindgen(method, js_name = setLngLat)]
+    pub fn set_lng_lat(this: &Marker, lnglat: &JsValue) -> Marker;
+
+    #[wasm_bindgen(method, js_name = addTo)]
+    pub fn add_to(this: &Marker, map: &Map) -> Marker;
+
+    #[wasm_bindgen(method)]
+    pub fn remove(this: &Marker);
 
     pub type LngLat;
 

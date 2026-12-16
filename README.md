@@ -2,12 +2,16 @@
 
 A map of Västra Götaland's coast from Lantmäteriet's aerial photos of 1929–1935, stitched
 from ~11,000 individual photos into one seamless map, with a side-by-side comparison
-against the 1960s, 1975, 1995, 2001, 2005 and today.
+against the 1932–38 Ekonomiska kartan, the 1950s/60s, 1970s, 1995, 2001, 2005 and today.
 
 **Site:** https://addemin94.github.io/historic-maps/
 
-- Drag the white line to compare two maps; pick what each side shows at the top.
-- Click the 1929–35 map to see the original Lantmäteriet photo behind that spot.
+- Drag the white line to compare two maps; pick what each side shows at the top (aerial
+  photos and printed maps are listed separately). The choices and the place are remembered.
+- Right-click (or press and hold) for the spot's coordinates; on the 1929–35 map the same box
+  opens the original Lantmäteriet photos behind that spot.
+- "Inställningar" (bottom left) switches the pins on and off: stories, old photos, landmarks,
+  ferries and bridges on Tjörn, Öckerö and Orust, and all of RAÄ's registered remains.
 - "Skarpare bild (AI)": past zoom 15 the browser upscales the 1929–35 map with a small model
   (shown only where the browser passes its self-test).
 
@@ -21,6 +25,11 @@ the stitching pipeline and the local server are native.
 - **Historiska ortofoton 1960, 1975, 1995, 2001 and 2005:** © Lantmäteriet, CC BY 4.0, served at full
   resolution by a small Cloudflare Worker (`ortho-proxy/`) that fetches them from
   Lantmäteriet's historical orthophoto service with a Geotorget account kept as Worker secrets.
+- **Ekonomisk karta 1932–38:** © Lantmäteriet, Historiska kartor (copyright waived for the
+  Rikets allmänna kartverk archive).
+- **Pins:** our own texts from the linked sources; photos from Bohusläns museum and others
+  (public domain) and Wikimedia Commons / Flickr (CC BY, CC BY-SA), credited on each card.
+  Remains: Riksantikvarieämbetet, Fornsök (public domain).
 - **Today:** satellite imagery © Esri; map © OpenStreetMap contributors.
 - **Upscaler model:** fine-tuned from Philip Hofmann's 4xNomosUni_span_multijpg (CC BY 4.0)
   on the historical orthophotos above.
@@ -48,6 +57,17 @@ the stitching pipeline and the local server are native.
    photo index the viewer uses.
 8. **publish**: WebP tiles, photo index, the browser upscaler and `maps.json` into a static
    site (the historical orthophotos can also be pre-rendered instead of served by the worker).
+
+Printed maps and pins:
+- **histmap-fetch / histmap-georef / histmap-tiles / histmap-check**: Ekonomiska kartan
+  1932–38 sheets from Historiska kartor, placed from their printed corners and refined
+  against the 1960s orthophotos in one shared correction (about 5.5 m median), tiled to z16
+  near the sea and z15 inland. `publish --histmaps ekokarta-1935` adds it.
+- **pois**: the curated pins in `assets/pois/pois.json` (photos downloaded once) and RAÄ's
+  remains for the three kommuner into `pois.json`, `pois/` and `fornsok.json`; also run by
+  `publish`.
+- **bykarta-***: village survey maps (laga skifte, 1760s–1870s), work in progress; not
+  published yet.
 
 The browser upscaler (`assets/sr/sr.srw`, exporter and details in `tools/sr/`) is a SPAN ×4
 model fine-tuned on Lantmäteriet's 1960/1975 orthophotos degraded to look like our z15

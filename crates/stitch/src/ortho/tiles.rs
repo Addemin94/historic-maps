@@ -294,7 +294,7 @@ impl RasterCache {
 }
 
 /// RGBA, 256 × 256, alpha in 0..=255.
-type Rgba = Vec<u8>;
+pub(crate) type Rgba = Vec<u8>;
 
 /// One leaf tile and the flight years it shows; `None` if no source covers it.
 fn render_leaf(rasters: &[(Arc<cog::Raster>, u16)], z: u8, x: u32, y: u32) -> Option<(Rgba, BTreeSet<u16>)> {
@@ -340,7 +340,7 @@ fn render_leaf(rasters: &[(Arc<cog::Raster>, u16)], z: u8, x: u32, y: u32) -> Op
 }
 
 /// The next zoom up: 2 × 2 alpha-weighted averages.
-fn parents(level: &HashMap<(u32, u32), Rgba>) -> HashMap<(u32, u32), Rgba> {
+pub(crate) fn parents(level: &HashMap<(u32, u32), Rgba>) -> HashMap<(u32, u32), Rgba> {
     let keys: BTreeSet<(u32, u32)> = level.keys().map(|&(x, y)| (x / 2, y / 2)).collect();
     keys.into_par_iter()
         .map(|(px, py)| {
@@ -374,7 +374,7 @@ fn parents(level: &HashMap<(u32, u32), Rgba>) -> HashMap<(u32, u32), Rgba> {
         .collect()
 }
 
-fn encode(t: &Rgba, colour: bool, quality: f32) -> Vec<u8> {
+pub(crate) fn encode(t: &Rgba, colour: bool, quality: f32) -> Vec<u8> {
     let opaque = t.chunks_exact(4).all(|p| p[3] == 255);
     let mut px = t.clone();
     if !colour {

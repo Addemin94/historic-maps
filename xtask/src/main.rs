@@ -70,6 +70,8 @@ fn main() {
 /// Areas and historical basemaps included in the published site.
 const PUBLISH_AREAS: &str = "vg-1935";
 const PUBLISH_ORTHO: &str = "60,75,95,01,05";
+/// Printed historical maps (`stitch histmap-tiles`).
+const PUBLISH_HISTMAPS: &str = "ekokarta-1935";
 /// The deployed `ortho-proxy` Cloudflare Worker.
 const ORTHO_URL: &str = "https://historic-maps-ortho.historic-maps.workers.dev/{year}/{z}/{x}/{y}.jpg";
 
@@ -91,6 +93,8 @@ fn publish(root: &Path) {
         // Served live at full resolution by the ortho-proxy worker.
         "--ortho-url",
         ORTHO_URL,
+        "--histmaps",
+        PUBLISH_HISTMAPS,
         "--out",
     ]).arg(&site));
     for entry in fs::read_dir(root.join("crates/web/dist")).unwrap() {

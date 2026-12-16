@@ -76,11 +76,11 @@ impl Basemap {
         }
     }
 
-    /// The orthophoto's year, e.g. "1960".
+    /// The orthophoto's year(s) along our coast, e.g. "1995".
     pub fn year(self) -> Option<&'static str> {
         match self {
-            Basemap::Ortho1960 => Some("1960"),
-            Basemap::Ortho1975 => Some("1975"),
+            Basemap::Ortho1960 => Some("1956–64"),
+            Basemap::Ortho1975 => Some("1971–76"),
             Basemap::Ortho1985 => Some("1985"),
             Basemap::Ortho1995 => Some("1995"),
             Basemap::Ortho2001 => Some("2001"),
@@ -97,8 +97,8 @@ impl Basemap {
         match self {
             Basemap::Osm => "OpenStreetMap",
             Basemap::Satellite => "Satellite (today)",
-            Basemap::Ortho1960 => "Ortofoto 1960-tal",
-            Basemap::Ortho1975 => "Ortofoto 1975",
+            Basemap::Ortho1960 => "Ortofoto 1956–64",
+            Basemap::Ortho1975 => "Ortofoto 1971–76",
             Basemap::Ortho1985 => "Ortofoto 1985",
             Basemap::Ortho1995 => "Ortofoto 1995",
             Basemap::Ortho2001 => "Ortofoto 2001",
@@ -200,6 +200,13 @@ thread_local! {
     static ORTHO_FAILING: RefCell<Option<FailingHook>> = Default::default();
     /// Consecutive tile errors per orthophoto layer, and the layers already reported.
     static ORTHO_ERRORS: RefCell<(HashMap<String, u32>, HashSet<String>)> = Default::default();
+    /// Told about every new comparison map (to add the same overlays, see `pois`).
+    static COMPARE_HOOK: RefCell<Option<Rc<dyn Fn(&Map)>>> = Default::default();
+}
+
+/// Calls `f` with each comparison map when it is created.
+pub fn on_compare_map(f: impl Fn(&Map) + 'static) {
+    COMPARE_HOOK.with(|c| *c.borrow_mut() = Some(Rc::new(f)));
 }
 
 type FailingHook = Rc<dyn Fn(&str, String)>;
@@ -364,7 +371,9 @@ impl MapView {
             // The sharpening pass copies the canvas after each frame.
             "preserveDrawingBuffer": true,
             // Credits are drawn by the page, for both sides of the comparison.
-            "attributionControl": false
+            "attributionControl": false,
+            // Right-click shows the spot's coordinates (`coords`) instead of turning the map.
+            "dragRotate": false
         })));
         watch_ortho(&map);
         map.add_control(&NavigationControl::new(&js(&json!({ "visualizePitch": true }))), "top-right");
@@ -432,6 +441,9 @@ impl MapView {
                 let _ = js_sys::Reflect::set(&opts, &"container".into(), el);
                 let m = Map::new(&opts);
                 watch_ortho(&m);
+                if let Some(f) = COMPARE_HOOK.with(|c| c.borrow().clone()) {
+                    f(&m);
+                }
                 *compare = Some((key, m));
             }
         }

@@ -1,6 +1,10 @@
 mod aisr;
+mod coords;
+mod fornsok;
 mod maplibre;
 mod mapview;
+mod pois;
+mod remember;
 mod sharpen;
 
 use common::{Fit, Photo, sweref};
@@ -48,6 +52,31 @@ struct IndexPhoto {
     orig: [u32; 2],
     /// Trimmed pixel -> SWEREF 99 TM: e = tx + a*x + b*y, n = ty + b*x - a*y.
     t: [f64; 4],
+    /// A scanned map instead of a photo (the village maps): heading, image (relative to the
+    /// site), link to the original at Lantmäteriet, and where it is drawn (lon/lat rings;
+    /// only clicks inside count, and `t` is then approximate).
+    #[serde(default)]
+    title: Option<String>,
+    #[serde(default)]
+    image: Option<String>,
+    #[serde(default)]
+    link: Option<String>,
+    #[serde(default)]
+    footprint: Vec<Vec<[f64; 2]>>,
+}
+
+/// Whether a lon/lat point is inside any of the rings (even-odd rule per ring).
+fn in_footprint(rings: &[Vec<[f64; 2]>], lon: f64, lat: f64) -> bool {
+    rings.iter().any(|r| {
+        let mut inside = false;
+        for (i, a) in r.iter().enumerate() {
+            let b = r[(i + 1) % r.len()];
+            if (a[1] > lat) != (b[1] > lat) && lon < a[0] + (lat - a[1]) / (b[1] - a[1]) * (b[0] - a[0]) {
+                inside = !inside;
+            }
+        }
+        inside
+    })
 }
 
 /// A photo covering a clicked point.
@@ -76,7 +105,11 @@ fn photos_at(index: &[IndexPhoto], lon: f64, lat: f64) -> Vec<PhotoAt> {
             let d = a * a + b * b;
             let (x, y) = ((a * de + b * dn) / d, (b * de - a * dn) / d);
             let (w, h) = (p.crop[2] as f64, p.crop[3] as f64);
-            if !(0.0..w).contains(&x) || !(0.0..h).contains(&y) {
+            if !p.footprint.is_empty() {
+                if !in_footprint(&p.footprint, lon, lat) {
+                    return None;
+                }
+            } else if !(0.0..w).contains(&x) || !(0.0..h).contains(&y) {
                 return None;
             }
             let core = (x / w - 0.5).abs() < 0.33 && (y / h - 0.5).abs() < 0.33;
@@ -94,7 +127,8 @@ thread_local! {
 }
 
 /// Opens the photo(s) behind a clicked point of a stitched map.
-async fn open_photo_at(st: State, area: String, lon: f64, lat: f64) {
+/// The original photos of a stitched area at a spot (an empty list if there are none).
+async fn photos_for(st: State, area: String, lon: f64, lat: f64) -> Vec<PhotoAt> {
     let cached = INDEXES.with(|i| i.borrow().get(&area).cloned());
     let index = match cached {
         Some(i) => i,
@@ -102,17 +136,41 @@ async fn open_photo_at(st: State, area: String, lon: f64, lat: f64) {
             let (version, published) =
                 st.areas.with_untracked(|a| a.iter().find(|a| a.name == area).map(|a| (a.version, a.photo_index.clone()))).unwrap_or_default();
             let url = published.unwrap_or_else(|| format!("/api/stitched/{}/photo-index.json?v={version}", js_sys::encode_uri_component(&area)));
-            let Ok(r) = gloo_net::http::Request::get(&url).send().await else { return };
-            let Ok(list) = r.json::<Vec<IndexPhoto>>().await else { return };
+            let Ok(r) = gloo_net::http::Request::get(&url).send().await else { return Vec::new() };
+            let Ok(list) = r.json::<Vec<IndexPhoto>>().await else { return Vec::new() };
             let list = Rc::new(list);
             INDEXES.with(|i| i.borrow_mut().insert(area.clone(), list.clone()));
             list
         }
     };
-    let photos = photos_at(&index, lon, lat);
-    if !photos.is_empty() {
-        st.modal.set(Some((photos, 0)));
+    photos_at(&index, lon, lat)
+}
+
+/// Offers the spot's original photos in the coordinates box (right-click), if the side
+/// that was clicked shows a map that has them.
+async fn offer_photos(st: State, shown: u32, x: f64, lon: f64, lat: f64) {
+    let width = window().inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1.0);
+    let right = st.compare.get_untracked() && x / width > st.compare_x.get_untracked();
+    let source = if right { st.right.get_untracked() } else { st.left.get_untracked() };
+    let Some(area) = source.strip_prefix("s:") else { return };
+    let Some((has_index, is_map)) = st.areas.with_untracked(|a| {
+        a.iter().find(|a| a.name == area).map(|a| (a.photo_index.is_some() || !st.published.get_untracked(), a.is_map))
+    }) else {
+        return;
+    };
+    if !has_index {
+        return;
     }
+    let photos = photos_for(st, area.to_string(), lon, lat).await;
+    if photos.is_empty() {
+        return;
+    }
+    let label = match (is_map, photos.len()) {
+        (true, _) => "🗺 Visa originalkartan".to_string(),
+        (false, 1) => "📷 Visa flygbilden härifrån".to_string(),
+        (false, n) => format!("📷 Visa flygbilderna härifrån ({n} st)"),
+    };
+    coords::add_action(shown, &label, move || st.modal.set(Some((photos.clone(), 0))));
 }
 
 /// A pre-rendered stitched area, from `/api/stitched`.
@@ -137,6 +195,13 @@ struct StitchedArea {
     /// Published site only: tiles past the native max zoom are upscaled in the browser.
     #[serde(skip)]
     upscale: Option<Upscale>,
+    /// Published site only: a printed map rather than aerial photos (listed under "Kartor").
+    #[serde(skip)]
+    is_map: bool,
+    /// Published site only: basemap drawn under this map (it is transparent outside its
+    /// drawn area, e.g. the village maps), on whichever side shows it.
+    #[serde(skip)]
+    underlay: Option<String>,
 }
 
 /// AI upscaling of a stitched map in the browser (see `aisr`).
@@ -176,6 +241,12 @@ struct SiteMap {
     /// `label` is then shown as is.
     #[serde(default)]
     years: Option<String>,
+    /// "map" for a printed map (`stitch histmap-tiles`); aerial photos otherwise.
+    #[serde(default)]
+    kind: Option<String>,
+    /// Basemap key (e.g. "osm") to draw under this map where it is transparent.
+    #[serde(default)]
+    underlay: Option<String>,
 }
 
 fn default_tile_size() -> u32 {
@@ -219,6 +290,8 @@ async fn load_site_config(st: State) -> bool {
                     aisr::on_unavailable(move || st.ai_ok.set(false));
                     Upscale { model: site_url(&u.model), ..u }
                 }),
+                is_map: m.kind.as_deref() == Some("map"),
+                underlay: m.underlay,
             }),
             None => {
                 let b = Basemap::from_key(&m.key);
@@ -240,9 +313,24 @@ async fn load_site_config(st: State) -> bool {
             }
         }
     }
-    // The first stitched map listed is the default.
-    if let Some(a) = areas.first() {
+    // By default the first aerial photo map is on the left and the first printed map (the
+    // 1930s Ekonomiska kartan) on the right, unless other maps were picked on an earlier
+    // visit and are still offered.
+    if let Some(a) = areas.iter().find(|a| !a.is_map).or(areas.first()) {
         st.left.set(format!("s:{}", a.name));
+    }
+    if let Some(a) = areas.iter().find(|a| a.is_map) {
+        st.right.set(format!("s:{}", a.name));
+    }
+    let offered = |key: &str| match key.strip_prefix("s:") {
+        Some(name) => areas.iter().any(|a| a.name == name),
+        None => Basemap::ALL.iter().any(|b| b.key() == key && b.available(st.ortho_available.get_untracked())),
+    };
+    let (left, right) = remember::maps();
+    for (side, saved) in [(st.left, left), (st.right, right)] {
+        if let Some(key) = saved.filter(|k| offered(k)) {
+            side.set(key);
+        }
     }
     st.areas.set(areas);
     st.published.set(true);
@@ -334,6 +422,8 @@ fn credits(st: State) -> impl IntoView {
         if st.compare.get() {
             keys.push(st.right.get());
         }
+        let under: Vec<String> = keys.iter().filter_map(|k| underlay(st, k).map(|b| b.key().to_string())).collect();
+        keys.extend(under);
         keys.push(Basemap::Osm.key().to_string());
         let mut seen = std::collections::HashSet::new();
         let items: Vec<_> = keys.iter().map(|k| credit(st, k)).filter(|(t, _)| seen.insert(t.clone())).collect();
@@ -351,8 +441,8 @@ fn basemap_label(b: Basemap) -> &'static str {
     match b {
         Basemap::Osm => "Karta idag",
         Basemap::Satellite => "Flygfoto idag",
-        Basemap::Ortho1960 => "Flygfoto 1960-talet",
-        Basemap::Ortho1975 => "Flygfoto 1975",
+        Basemap::Ortho1960 => "Flygfoto 1956–64",
+        Basemap::Ortho1975 => "Flygfoto 1971–76",
         Basemap::Ortho1985 => "Flygfoto 1985–86",
         Basemap::Ortho1995 => "Flygfoto 1995",
         Basemap::Ortho2001 => "Flygfoto 2001",
@@ -360,17 +450,18 @@ fn basemap_label(b: Basemap) -> &'static str {
     }
 }
 
-/// Maps to choose from, oldest first. The simple view only offers the main stitched map;
-/// the detailed panel shows every stitched area.
-fn sources(st: State) -> Vec<(String, String)> {
+/// Maps to choose from, oldest first, as (key, label, printed map rather than aerial
+/// photos). The simple view only offers the main stitched map; the detailed panel shows
+/// every stitched area.
+fn sources(st: State) -> Vec<(String, String, bool)> {
     // The published site lists all its maps (they carry no photo counts).
     let all = st.advanced.get() || st.published.get();
     let areas = st.areas.get();
     let largest = areas.iter().max_by_key(|a| a.meta.photos).map(|a| a.name.clone());
-    let mut out: Vec<(String, String)> = areas
+    let mut out: Vec<(String, String, bool)> = areas
         .iter()
         .filter(|a| all || Some(&a.name) == largest.as_ref())
-        .map(|a| (format!("s:{}", a.name), a.label.clone().unwrap_or_else(|| area_label(&a.name))))
+        .map(|a| (format!("s:{}", a.name), a.label.clone().unwrap_or_else(|| area_label(&a.name)), a.is_map))
         .collect();
     let server_ortho = st.ortho_available.get();
     let failed = st.ortho_failed.get();
@@ -385,21 +476,32 @@ fn sources(st: State) -> Vec<(String, String)> {
         Basemap::Osm,
     ] {
         if b.available(server_ortho) && !failed.contains(b.key()) {
-            out.push((b.key().to_string(), mapview::static_label(b).unwrap_or_else(|| basemap_label(b).to_string())));
+            out.push((b.key().to_string(), mapview::static_label(b).unwrap_or_else(|| basemap_label(b).to_string()), b == Basemap::Osm));
         }
     }
     out
 }
 
-/// A big map picker for one side.
+/// A big map picker for one side: aerial photos first, then printed maps.
 fn source_picker(st: State, side: RwSignal<String>, class: &'static str) -> impl IntoView {
+    let group = move |label: &'static str, maps: bool| {
+        move || {
+            let options: Vec<_> = sources(st).into_iter().filter(|s| s.2 == maps).collect();
+            (!options.is_empty()).then(|| view! {
+                <optgroup label=label>
+                    {options.into_iter().map(|(k, l, _)| {
+                        let key = k.clone();
+                        view! { <option value=k selected=move || side.get() == key>{l}</option> }
+                    }).collect_view()}
+                </optgroup>
+            })
+        }
+    };
     view! {
         // `selected` on the options (not the select's value) survives the options being re-rendered.
         <select class=class on:change=move |ev| side.set(event_target_value(&ev))>
-            {move || sources(st).into_iter().map(|(k, l)| {
-                let key = k.clone();
-                view! { <option value=k selected=move || side.get() == key>{l}</option> }
-            }).collect_view()}
+            {group("Flygfoton", false)}
+            {group("Kartor", true)}
         </select>
     }
 }
@@ -553,8 +655,8 @@ impl State {
             search_hits: RwSignal::new(Vec::new()),
             search_msg: RwSignal::new(String::new()),
             modal: RwSignal::new(None),
-            compare: RwSignal::new(true),
-            compare_x: RwSignal::new(0.5),
+            compare: RwSignal::new(remember::compare()),
+            compare_x: RwSignal::new(remember::split()),
             dragging: RwSignal::new(false),
             sharpen_amount: RwSignal::new(2.5),
             zoom: RwSignal::new(START_ZOOM),
@@ -717,7 +819,8 @@ fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
             st.right.set(Basemap::Satellite.key().to_string());
         }
     });
-    let mv = Rc::new(MapView::new("map", START, START_ZOOM));
+    let (center, zoom) = remember::start_view().unwrap_or((START, START_ZOOM));
+    let mv = Rc::new(MapView::new("map", center, zoom));
     // When an orthophoto year is picked on either side, check that it still answers.
     let probed = StoredValue::new(std::collections::HashSet::<String>::new());
     let m = mv.clone();
@@ -754,29 +857,36 @@ fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
     on("move", Box::new(move |_| mc.sync_compare()));
     let mz = mv.clone();
     on("moveend", Box::new(move |_| {
+        let c = mz.map.get_center();
         st.zoom.set(mz.map.get_zoom());
-        st.lat.set(mz.map.get_center().lat());
+        st.lat.set(c.lat());
+        remember::save_view(mz.map.get_zoom(), c.lat(), c.lng());
     }));
     on("moveend", Box::new(move |_| {
         st.view_rev.update(|v| *v += 1);
         load_view(st, &m);
     }));
     on("click", Box::new(move |ev| {
+        // A tap on a point-of-interest pin or dot is for it.
+        if pois::handled_click(&ev) {
+            return;
+        }
         let ev = ev.unchecked_into::<maplibre::MapMouseEvent>();
         let ll = ev.lng_lat();
         if st.advanced.get_untracked() {
             st.selected.set(pick(&st, ll.lng(), ll.lat()));
             return;
         }
-        // Which side of the divider was clicked, and does it show a stitched map?
-        let width = window().inner_width().ok().and_then(|v| v.as_f64()).unwrap_or(1.0);
-        let right = st.compare.get_untracked() && ev.point().x() / width > st.compare_x.get_untracked();
-        let source = if right { st.right.get_untracked() } else { st.left.get_untracked() };
-        if let Some(area) = source.strip_prefix("s:") {
-            spawn_local(open_photo_at(st, area.to_string(), ll.lng(), ll.lat()));
-        }
+        // The original photos are offered by right-click (`offer_photos`), not on a click.
     }));
+    coords::attach(&mv.map, Rc::new(move |shown, x, lon, lat| spawn_local(offer_photos(st, shown, x, lon, lat))));
     mv
+}
+
+/// The basemap a map key ("s:<area>") is drawn over, if its maps.json entry names one.
+fn underlay(st: State, key: &str) -> Option<Basemap> {
+    let name = key.strip_prefix("s:")?;
+    st.areas.with(|areas| areas.iter().find(|a| a.name == name)?.underlay.as_deref().map(Basemap::from_key))
 }
 
 /// `ai`: upscale past the native zoom where the map has a model (AI is supported and on).
@@ -934,6 +1044,8 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                             <h3>"📍 Sök en plats"</h3>
                             <p>"Skriv ett ortnamn i sökrutan, till exempel "<i>"Hönö"</i>", och tryck på "<b>"Sök"</b>
                                " (eller Enter). Kartan flyttar sig dit. Finns flera platser med samma namn får du välja i en lista."</p>
+                            <p>"Vill du veta koordinaterna för en plats? Högerklicka där (eller håll fingret stilla på kartan en stund). "
+                               "Tryck på "<b>"Kopiera"</b>" för att kopiera dem."</p>
                         </section>
                         <section>
                             <h3>"⟷ Jämför två kartor"</h3>
@@ -947,7 +1059,7 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                             <p>"Rutorna "<b>"Vänster"</b>" och "<b>"Höger"</b>" högst upp bestämmer vad varje sida visar:"</p>
                             <ul>
                                 <li><b>"Flygfoto 1929–35"</b>" – kusten som den såg ut för nästan hundra år sedan, sammansatt av drygt 11 000 flygbilder."</li>
-                                <li><b>"Flygfoto 1960-talet"</b>", "<b>"1975"</b>", "<b>"1995"</b>", "<b>"2001"</b>" och "<b>"2005"</b>
+                                <li><b>"Flygfoto 1956–64"</b>", "<b>"1971–76"</b>", "<b>"1995"</b>", "<b>"2001"</b>" och "<b>"2005"</b>
                                     " – Lantmäteriets flygfoton från de åren, för hela Sverige. Alla år finns inte överallt; "
                                     "färgbilderna från 2005 finns till exempel bara för vissa områden (här: Tjörn och söderut)."</li>
                                 <li><b>"Flygfoto idag"</b>" – dagens satellitbild."</li>
@@ -956,10 +1068,18 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                         </section>
                         <section>
                             <h3>"📷 Se originalbilden"</h3>
-                            <p>"Klicka var som helst på "<b>"Flygfoto 1929–35"</b>". Då öppnas Lantmäteriets originalbild från den platsen, "
+                            <p>"Högerklicka på "<b>"Flygfoto 1929–35"</b>" (eller håll fingret stilla på kartan en stund) och tryck på "
+                               <b>"Visa flygbilden härifrån"</b>". Då öppnas Lantmäteriets originalbild från den platsen, "
                                "och en "<b>"röd ring"</b>" visar var du klickade."</p>
                             <p>"Ofta finns flera bilder av samma plats. Bläddra mellan dem med "<b>"Föregående bild"</b>" och "
                                <b>"Nästa bild"</b>". Stäng med "<b>"Stäng"</b>" eller genom att klicka utanför bilden."</p>
+                        </section>
+                        <section>
+                            <h3>"📌 Nålar med berättelser och gamla bilder"</h3>
+                            <p>"De runda nålarna på kartan är platser med en historia: skeppsvrak, sägner, gamla fotografier, kyrkor, fyrar, "
+                               "broar och färjor. Tryck på en nål för att läsa mer och se bilden. En ring med en siffra betyder att flera nålar ligger nära varandra – tryck på den så zoomar kartan in."</p>
+                            <p>"Med knappen "<b>"⚙ Inställningar"</b>" längst ner till vänster väljer du vilka sorters nålar som visas, eller stänger av dem helt. "
+                               "Där kan du också slå på "<b>"Fornlämningar (alla)"</b>": små färgade prickar för alla kända fornlämningar från Riksantikvarieämbetet. De syns när du zoomar in, och du kan trycka på dem."</p>
                         </section>
                         <section>
                             <h3>"✨ Skarpare bild (AI)"</h3>
@@ -986,7 +1106,11 @@ fn photo_modal(st: State) -> impl IntoView {
         st.modal.get().map(|(photos, i)| {
             let PhotoAt { photo: p, x, y } = photos[i].clone();
             let n = photos.len();
-            let original = lantmateriet_preview(&p.id);
+            let scan = p.image.as_deref().map(site_url);
+            let original = scan.clone().unwrap_or_else(|| lantmateriet_preview(&p.id));
+            let heading = p.title.clone().unwrap_or_else(|| format!("Flygfoto från {}", p.year));
+            let alt = p.title.clone().unwrap_or_else(|| format!("Flygfoto {}", p.id));
+            let link = p.link.clone();
             // Show the original cropped to the trimmed area the map uses, so the marker fits.
             let [cx, cy, cw, ch] = p.crop.map(|v| v as f64);
             let ow = p.orig[0] as f64;
@@ -997,11 +1121,11 @@ fn photo_modal(st: State) -> impl IntoView {
                 <div class="modal-backdrop" on:click=move |_| st.modal.set(None)>
                     <div class="modal" on:click=|e| e.stop_propagation()>
                         <div class="modal-head">
-                            <h2>{format!("Flygfoto från {}", p.year)}</h2>
+                            <h2>{heading}</h2>
                             <button class="big-close" on:click=move |_| st.modal.set(None)>"Stäng ✕"</button>
                         </div>
                         <div class="modal-photo" style=frame_style>
-                            <img src=original.clone() style=img_style alt=format!("Flygfoto {}", p.id) />
+                            <img src=original.clone() style=img_style alt=alt />
                             <span class="marker" style:left=format!("{mx:.2}%") style:top=format!("{my:.2}%") title="Här klickade du"></span>
                         </div>
                         <div class="modal-foot">
@@ -1011,10 +1135,21 @@ fn photo_modal(st: State) -> impl IntoView {
                                 <button class="big-nav" on:click=move |_| step_modal(st, 1)>"Nästa bild ▶"</button>
                             })}
                         </div>
-                        <p class="modal-meta">
-                            "Den röda ringen visar var du klickade. Bild "{p.id.clone()}" © Lantmäteriet. "
-                            <a href=original target="_blank">"Visa hela originalbilden"</a>
-                        </p>
+                        {match scan {
+                            None => view! {
+                                <p class="modal-meta">
+                                    "Den röda ringen visar var du klickade. Bild "{p.id.clone()}" © Lantmäteriet. "
+                                    <a href=original target="_blank">"Visa hela originalbilden"</a>
+                                </p>
+                            }.into_any(),
+                            Some(scan) => view! {
+                                <p class="modal-meta">
+                                    "Den röda ringen visar ungefär var du klickade. Lantmäteriet, Historiska kartor. "
+                                    <a href=scan target="_blank">"Visa kartan i full storlek"</a>
+                                    {link.map(|l| view! { " · " <a href=l target="_blank" rel="noopener">"Visa hos Lantmäteriet"</a> })}
+                                </p>
+                            }.into_any(),
+                        }}
                     </div>
                 </div>
             }
@@ -1031,6 +1166,9 @@ fn App() -> impl IntoView {
     let config_ready = RwSignal::new(false);
     // The help opens by itself on the first visit.
     let help_open = RwSignal::new(!help_seen());
+    // Pins with stories and old photos (published site only).
+    let pois = pois::Pois::new();
+    pois.load(site_url(""));
     spawn_local(async move {
         if !load_site_config(st).await {
             spawn_local(load_rotations(st));
@@ -1045,10 +1183,21 @@ fn App() -> impl IntoView {
         config_ready.set(true);
     });
 
+    // Remember the maps and the divider for the next visit (once the published site's own
+    // choices are in, so the defaults never overwrite them).
+    Effect::new(move |_| {
+        let (left, right, compare, split) = (st.left.get(), st.right.get(), st.compare.get(), st.compare_x.get());
+        if st.published.get() && !st.dragging.get() {
+            remember::save_maps(&left, &right);
+            remember::save_compare(compare, split);
+        }
+    });
+
     // The map is created once the basemap sources are known (static tiles or the server's proxy).
     Effect::new(move |_| {
         if config_ready.get() && map.with_value(Option::is_none) {
             map.set_value(Some(setup_map(st, loaded)));
+            map.with_value(|m| m.as_ref().map(|m| pois.attach(&m.map)));
             // Phones: when the keyboard or browser bars come and go the visible area changes;
             // undo any page scroll and fit the maps again so no gray area is left behind.
             let refit = Closure::<dyn Fn()>::new(move || {
@@ -1118,7 +1267,7 @@ fn App() -> impl IntoView {
         match left.strip_prefix("s:") {
             Some(_) => {
                 st.set_layer(&left);
-                st.basemap.set(None);
+                st.basemap.set(underlay(st, &left));
             }
             None => {
                 st.set_layer("none");
@@ -1132,7 +1281,7 @@ fn App() -> impl IntoView {
         let (on, right, x) = (st.compare.get(), st.right.get(), st.compare_x.get());
         let ai = st.ai_ok.get() && st.ai_on.get();
         let (base, stitched) = match right.strip_prefix("s:") {
-            Some(name) => (None, st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(|a| stitched_layer(a, ai)))),
+            Some(name) => (underlay(st, &right), st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(|a| stitched_layer(a, ai)))),
             None => (Some(Basemap::from_key(&right)), None),
         };
         if loaded.get() {
@@ -1342,6 +1491,7 @@ fn App() -> impl IntoView {
         {credits(st)}
         <button class="help-button" on:click=move |_| help_open.set(true)>"? Hjälp"</button>
         {help_modal(help_open)}
+        {pois.view()}
         // The detailed panel needs the local server.
         <Show when=move || !st.published.get()>
             <button class="gear" title="Fler inställningar" on:click=move |_| st.advanced.update(|a| *a = !*a)>"⚙"</button>

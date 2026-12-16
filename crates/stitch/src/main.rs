@@ -10,6 +10,7 @@ mod bykarta;
 mod fornsok;
 mod histmap;
 mod ortho;
+mod places;
 mod pois;
 mod publish;
 
@@ -78,6 +79,10 @@ enum Cmd {
     /// Write the viewer's points of interest (`assets/pois/pois.json` -> `pois.json` and
     /// `pois/`), downloading their public-domain photos once. Also done by `publish`.
     Pois(pois::PoisArgs),
+    /// Write the viewer's place search index (`places/`): place names and addresses from
+    /// OpenStreetMap within a stitched map's coverage, plus the pins and village maps. Also
+    /// done by `publish`.
+    Places(places::PlacesArgs),
     /// Download Lantmäteriet's historical orthophotos (COGs) covering an area.
     OrthoFetch(ortho::FetchArgs),
     /// Turn the downloaded orthophotos into one web-mercator PMTiles archive per layer.
@@ -1385,6 +1390,7 @@ async fn main() -> Result<()> {
         Cmd::Download(a) => download(&cache, &a).await,
         Cmd::Publish(a) => publish::publish(&cache, &a).await,
         Cmd::Pois(a) => pois::publish(&a).await,
+        Cmd::Places(a) => places::publish(&cache, &a).await,
         Cmd::OrthoFetch(a) => ortho::fetch(&cache, &a).await,
         Cmd::OrthoTiles(a) => tokio::task::block_in_place(|| ortho::tiles::run(&cache, &a)),
         Cmd::HistmapFetch(a) => histmap::fetch(&cache, &a).await,

@@ -13,6 +13,9 @@ extern "C" {
     #[wasm_bindgen(method)]
     pub fn on(this: &Map, event: &str, listener: &js_sys::Function);
 
+    #[wasm_bindgen(method)]
+    pub fn once(this: &Map, event: &str, listener: &js_sys::Function);
+
     #[wasm_bindgen(method, js_name = addControl)]
     pub fn add_control(this: &Map, control: &JsValue, position: &str);
 

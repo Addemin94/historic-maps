@@ -1,5 +1,6 @@
 //! Types and geometry shared between the server and the WASM frontend.
 
+pub mod search;
 pub mod sweref;
 
 use serde::{Deserialize, Serialize};

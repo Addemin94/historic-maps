@@ -1171,7 +1171,14 @@
           "name": "Wikipedia: Fotö",
           "url": "https://sv.wikipedia.org/wiki/Fot%C3%B6"
         }
-      ]
+      ],
+      "photo": {
+        "commons": "File:Personer på Vinga fyrplats - Sjöfartsmuseet Akvariet - SMGF13698.tif",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, omkring 1900–1920 (Sjöfartsmuseet Akvariet)",
+        "url": "https://commons.wikimedia.org/wiki/File:Personer_p%C3%A5_Vinga_fyrplats_-_Sj%C3%B6fartsmuseet_Akvariet_-_SMGF13698.tif",
+        "photo_match": "Museets titel och beskrivning: ”Personer på Vinga fyrplats … Fyrtornet och båken syns i bakgrunden.” Fyrtornet syns tydligt på bilden."
+      }
     },
     {
       "id": "almobron",
@@ -2690,7 +2697,11 @@
           "name": "Wikipedia: Säbygården",
           "url": "https://sv.wikipedia.org/wiki/S%C3%A4byg%C3%A5rden"
         }
-      ]
+      ],
+      "photo_link": {
+        "name": "📷 Se foto av Säbygården (Tjörns kommun)",
+        "url": "https://www.tjorn.se/kultur-fritid-och-turism/turism-och-sevardheter/sabygarden"
+      }
     },
     {
       "id": "blekets-kyrka",
@@ -3232,6 +3243,1924 @@
         "url": "https://www.flickr.com/photos/22687263@N03/17067969039/",
         "photo_match": "Fotografens titel: ”Säby ö”. Visar ängen och en bod på ön, inte Stenstugan."
       }
+    },
+    {
+      "id": "tj-tjorn-blir-svenskt",
+      "category": "berattelser",
+      "title": "När Tjörn blev svenskt",
+      "lon": 11.6385,
+      "lat": 58.0065,
+      "year": "1658",
+      "text": "Fram till 1658 hörde Tjörn och hela Bohuslän till Danmark–Norge. Vid freden i Roskilde den 26 februari 1658 blev landskapet svenskt.\n\nFör öborna blev det svåra år. Handeln skulle nu gå genom Göteborg, och det blev förbjudet att handla från de små hamnarna, som många bönder hade seglat från. På Tjörn ledde det till fattigdom och svält, och 1666 skrev allmogen på Tjörn ett klagobrev till riksdagen.",
+      "sources": [
+        {
+          "name": "Wikipedia: Freden i Roskilde",
+          "url": "https://sv.wikipedia.org/wiki/Freden_i_Roskilde"
+        },
+        {
+          "name": "Wikipedia: Det stora oväsendet i Bohuslän",
+          "url": "https://sv.wikipedia.org/wiki/Det_stora_ov%C3%A4sendet_i_Bohusl%C3%A4n"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-malin-pa-haron",
+      "category": "berattelser",
+      "title": "Malin på Härön",
+      "lon": 11.506,
+      "lat": 58.0225,
+      "year": "1669",
+      "text": "Malin bodde på Härön på 1660-talet. Under häxprocesserna anklagades hon för trolldom. Man sa att hon hade gjort oväder så att en fiskeskuta förliste vid Mollösund, och att hon kunde förvandla sig till en korp.\n\nHon fördes till Karlstens fästning på Marstrand och dog där 1669 under tortyr och förhör. En kulle och en myr på Härön har fått namn efter henne: Målsekolln och Mâlsemyra.",
+      "sources": [
+        {
+          "name": "Wikipedia: Det stora oväsendet i Bohuslän",
+          "url": "https://sv.wikipedia.org/wiki/Det_stora_ov%C3%A4sendet_i_Bohusl%C3%A4n"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-helga-i-pilanna",
+      "category": "berattelser",
+      "title": "Helga i Pilanna",
+      "lon": 11.56,
+      "lat": 58.0335,
+      "year": "1672",
+      "text": "Helga bodde i Pilane i Klövedals socken. När hennes man dog skötte hon själv gården och fortsatte med hans fiske, och folk tyckte att hon hade misstänkt god fiskelycka. Hon bar dessutom byxor, något mycket ovanligt för en kvinna på den tiden.\n\nUnder häxprocesserna blev detta bevis mot henne. Efter tortyr och vattenprov dömdes hon, och den 27 januari 1672 avrättades hon på Sötången vid Myggenäs tillsammans med sju andra.",
+      "sources": [
+        {
+          "name": "Wikipedia: Det stora oväsendet i Bohuslän",
+          "url": "https://sv.wikipedia.org/wiki/Det_stora_ov%C3%A4sendet_i_Bohusl%C3%A4n"
+        },
+        {
+          "name": "Wikipedia: Sötången",
+          "url": "https://sv.wikipedia.org/wiki/S%C3%B6t%C3%A5ngen"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-blakulla-bratton",
+      "category": "berattelser",
+      "title": "Blåkulla på Brattön",
+      "lon": 11.7397,
+      "lat": 57.92,
+      "year": "1669–1672",
+      "text": "Under häxprocesserna pekades Brattön i Hakefjorden ut som Blåkulla, platsen dit häxorna enligt folktron for till häxsabbat. Ett fyrtiotal personer i Bohuslän erkände under rättegångarna att de hade varit här.\n\nÖns högsta topp, 131 meter över havet, heter fortfarande Blåkullen. Ön syns från södra Tjörn. Bilden är från juli 1924.",
+      "sources": [
+        {
+          "name": "Wikipedia: Det stora oväsendet i Bohuslän",
+          "url": "https://sv.wikipedia.org/wiki/Det_stora_ov%C3%A4sendet_i_Bohusl%C3%A4n"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014458051"
+        }
+      ],
+      "photo": {
+        "media": "012sBXcDHMbE",
+        "licence": "pdmark",
+        "credit": "Foto: Dan Samuelsson, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014458051",
+        "photo_match": "Museets titel: \"Juli 1924. Brattön, \"Blåkullen\"\"; beskrivning: vy över Brattön mot berget Blåkullen"
+      }
+    },
+    {
+      "id": "tj-karl-nordstrom",
+      "category": "berattelser",
+      "title": "Konstnären Karl Nordström från Hoga",
+      "lon": 11.6134,
+      "lat": 58.0136,
+      "year": "1855–1923",
+      "text": "Målaren Karl Nordström föddes 1855 på Hoga i Stenkyrka socken och växte upp i Hoga dal, där hans far var kronolänsman. Han blev känd för sina landskap och sina bilder av fiskarfamiljer i Bohuslän.\n\nHan hörde till den så kallade Varbergsskolan och var ordförande i Konstnärsförbundet 1896–1920. Bilden är hans egen målning av utsikten från Hoga gård.",
+      "sources": [
+        {
+          "name": "Wikipedia: Karl Nordström",
+          "url": "https://sv.wikipedia.org/wiki/Karl_Nordstr%C3%B6m"
+        }
+      ],
+      "photo": {
+        "commons": "File:Från Hoga gård Bohuslän Karl Nordström.jpg",
+        "licence": "pdmark",
+        "credit": "Målning: Karl Nordström, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Fr%C3%A5n_Hoga_g%C3%A5rd_Bohusl%C3%A4n_Karl_Nordstr%C3%B6m.jpg",
+        "photo_match": "Commons: \"Utsikt från Hoga gård Bohuslän målad av Karl Nordström\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-haron-sommargaster",
+      "category": "berattelser",
+      "title": "Konstnärer på Härön",
+      "lon": 11.5085,
+      "lat": 58.0195,
+      "year": "Från 1890-talet",
+      "text": "I slutet av 1800-talet blev Härön ett omtyckt ställe för sommargäster. Målaren Karl Nordström bodde här periodvis från 1893 och i 25 år framåt.\n\nÄven konstnärerna Anders Zorn, Carl Wilhelmson, Vera Nilsson och Nisse Zetterberg har varit sommargäster här. Bilden är ett vykort med utsikt från Kyrkesund över sundet mot Härön.",
+      "sources": [
+        {
+          "name": "Wikipedia: Härön",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%A4r%C3%B6n"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014337242"
+        }
+      ],
+      "photo": {
+        "media": "042sAYX3riMa",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014337242",
+        "photo_match": "Museets titel: \"Kyrkesund och Härön\"; vykort \"Motiv från Kyrkesund\", utsikt över Kyrkesundet mot Härön"
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-villa-solfrid",
+      "category": "landmarken",
+      "title": "Villa Solfrid och Elin Sundberg",
+      "lon": 11.53568,
+      "lat": 58.02477,
+      "year": "1916",
+      "text": "Elin Sundberg (1880–1965) var dotter till en guldgrävare, och arvet efter fadern gjorde henne ekonomiskt fri. Hennes föräldrar kom från Klövedal. Som ogift kvinna köpte hon marken här och var själv byggherre när stenhuset Villa Solfrid stod klart 1916.\n\nHon kämpade för nykterhet och kvinnlig rösträtt och för bättre villkor för kvinnorna på sillsalterierna. Efter hennes död blev huset ett museum som visar hur man levde på 1900-talet.",
+      "sources": [
+        {
+          "name": "Svenskt kvinnobiografiskt lexikon: Elin Sundberg",
+          "url": "https://www.skbl.se/sv/artikel/ElinSundberg"
+        },
+        {
+          "name": "Wikipedia: Kyrkesund",
+          "url": "https://sv.wikipedia.org/wiki/Kyrkesund"
+        }
+      ],
+      "photo": {
+        "commons": "File:Villa Solfrid August 2021 01.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Arild Vågen, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Villa_Solfrid_August_2021_01.jpg",
+        "photo_match": "Commons: \"Villa Solfrid in Kyrkesund (Tjörn municipality) built 1916 by Elin Sundberg\""
+      }
+    },
+    {
+      "id": "tj-kampen-for-bron",
+      "category": "berattelser",
+      "title": "Mannen bakom Tjörnbron",
+      "lon": 11.766,
+      "lat": 58.0565,
+      "year": "1939–1960",
+      "text": "Landsfiskalen Erik Nordström från Stenkyrka föreslog redan 1939 en bro direkt från Tjörn till fastlandet. Frågan blev en lång och het strid mellan Tjörn och Orust, men 1954 bestämde regeringen att broarna skulle byggas här.\n\nBroarna öppnade 1960, och samma år restes ett minnesmärke över Nordström vid brofästet på Tjörnsidan. Bilden är från broinvigningen i juni 1960.",
+      "sources": [
+        {
+          "name": "Wikipedia: Erik Nordström (landsfiskal)",
+          "url": "https://sv.wikipedia.org/wiki/Erik_Nordstr%C3%B6m_%28landsfiskal%29"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014319755"
+        }
+      ],
+      "photo": {
+        "media": "022uM2rM2GNE",
+        "licence": "pdmark",
+        "credit": "Foto: Arne Andersson, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014319755",
+        "photo_match": "Notering: \"Tjörnbrons Invigning 16/6 -60\"; museets text: \"Tjörnbroarna öppnade för trafik. Invigning.\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-ernst-manker",
+      "category": "berattelser",
+      "title": "Forskaren Ernst Manker",
+      "lon": 11.7486,
+      "lat": 58.0058,
+      "year": "1893–1972",
+      "text": "Ernst Manker föddes 1893 i Valla socken på Tjörn och började som bonde. Han studerade vidare och blev en av Sveriges stora forskare om samernas kultur, som chef för Nordiska museets samiska avdelning.\n\nFrån 1942 undersökte och fotograferade han också kulturhistorien på sin barndomsö Tjörn. Han bodde vid Berga strand nära Höviksnäs. Bilden visar honom på Tjörn 1961.",
+      "sources": [
+        {
+          "name": "Wikipedia: Ernst Manker",
+          "url": "https://sv.wikipedia.org/wiki/Ernst_Manker"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014293808"
+        }
+      ],
+      "photo": {
+        "commons": "File:Ernst Manker 1961.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Jan Manker, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Ernst_Manker_1961.jpg",
+        "photo_match": "Commons: \"Ernst Manker, Tjörn 1961\", kategori Ernst Manker"
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-billstromska",
+      "category": "landmarken",
+      "title": "Billströmska folkhögskolan",
+      "lon": 11.62556,
+      "lat": 58.01417,
+      "year": "1876",
+      "text": "Lars Billström var bondson från Stenkyrka och blev borgmästare i Lund och riksdagsman. Med hans pengar byggdes folkhögskolan här i Tyft, som invigdes 1876. Där skulle man också lära sig trädgårdsskötsel och jordbruk.\n\nHuvudbyggnaden byggdes efter samma ritningar som Tora Vega folkhögskola. Det första året kom 20 elever från Tjörn och Orust. Bilden är från juli 1924.",
+      "sources": [
+        {
+          "name": "Wikipedia: Lars Billström",
+          "url": "https://sv.wikipedia.org/wiki/Lars_Billstr%C3%B6m"
+        },
+        {
+          "name": "Wikipedia: Billströmska folkhögskolan",
+          "url": "https://sv.wikipedia.org/wiki/Billstr%C3%B6mska_folkh%C3%B6gskolan"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014459093"
+        }
+      ],
+      "photo": {
+        "media": "042sBXcEmgCk",
+        "licence": "pdmark",
+        "credit": "Foto: Dan Samuelsson, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014459093",
+        "photo_match": "Museets text: \"Juli 1924. Billströmska folkhögskolan, Tyft, Skärhamn.\""
+      }
+    },
+    {
+      "id": "tj-tjorns-sparbank",
+      "category": "landmarken",
+      "title": "Tjörns sparbank",
+      "lon": 11.54333,
+      "lat": 57.98722,
+      "year": "1907",
+      "text": "När Lars Billström dog 1878 lämnade han pengar till en sparbank för Tjörns härad. Det dröjde ändå till 1907 innan banken öppnade.\n\nÅr 1937 flyttade banken in i ett eget hus i Sibräcka, och 1979 invigdes det nya huvudkontoret här i Skärhamn.",
+      "sources": [
+        {
+          "name": "Wikipedia: Tjörns sparbank",
+          "url": "https://sv.wikipedia.org/wiki/Tj%C3%B6rns_sparbank"
+        }
+      ],
+      "photo": {
+        "commons": "File:Tjörns sparbank 01.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Bengt Oberger, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Tj%C3%B6rns_sparbank_01.jpg",
+        "photo_match": "Commons: \"Head quarters of Tjörns sparbank at Skärhamn\"; skylten Tjörns Sparbank syns"
+      }
+    },
+    {
+      "id": "tj-gerda-postroddare",
+      "category": "berattelser",
+      "title": "Postroddaren Gerda",
+      "lon": 11.5195,
+      "lat": 57.9628,
+      "year": "1936–1953",
+      "text": "Gerda Nilsson (1883–1964) var fiskarhustru på Flatholmen. När hennes man dog 1936 försörjde hon sig på att ro posten till ön. Tre–fyra gånger i veckan rodde hon sin snipa till Stockevik och hämtade posten, ibland också varor och passagerare.\n\nI hårt väder tog hon grannen till hjälp vid årorna, men hon ställde aldrig in. Hemma hade hon ett litet postkontor. Bilden är från 1953.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014498633"
+        }
+      ],
+      "photo": {
+        "media": "0334BSQZ7u2Y",
+        "licence": "pdmark",
+        "credit": "Foto: Gösta Skoglund, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014498633",
+        "photo_match": "Museets titel: \"Postroddare Gerda Nilsson, Flatholmen 1953\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-flatholmen",
+      "category": "berattelser",
+      "title": "Flatholmen – ön som tömdes",
+      "lon": 11.5165,
+      "lat": 57.964,
+      "year": "1700-talet–1965",
+      "text": "Flatholmen befolkades troligen under sillperioden på 1700-talet. Här fanns trankokeri och salteri, och senare levde man på fiske och fraktfart. År 1911 köpte öborna själva ön.\n\nUnder andra världskriget fanns en viktig militär post här som bevakade kusten. Sedan 1965 bor ingen här året runt, och ön har fortfarande ingen el. Bilden visar hummersumpar vid sjöbodarna.",
+      "sources": [
+        {
+          "name": "Wikipedia: Flatholmen, Tjörns kommun",
+          "url": "https://sv.wikipedia.org/wiki/Flatholmen%2C_Tj%C3%B6rns_kommun"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014417880"
+        }
+      ],
+      "photo": {
+        "media": "012sB3BLjnZe",
+        "licence": "pdmark",
+        "credit": "Foto: Olof Hasslöf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014417880",
+        "photo_match": "Museets titel: \"Hummersumpar vid Flatholmen\"; beskrivning: utanför sjöbodar vid Framme, Flatholmen, Tjörn"
+      }
+    },
+    {
+      "id": "tj-wallhamn",
+      "category": "landmarken",
+      "title": "Wallhamn",
+      "lon": 11.70444,
+      "lat": 58.01194,
+      "year": "1962",
+      "text": "Bröderna Lars och Vilgot Johansson från Skärhamn grundade hamnen 1962 tillsammans med Walleniusrederierna. Det första fartyget kom 1965. Här lastas bilar, lastbilar och maskiner som körs ombord på fartygen.\n\nNär många av brödernas företag gick i konkurs 1982 tog Tjörns kommun över hamnen. I dag ägs den av det italienska rederiet Grimaldi.",
+      "sources": [
+        {
+          "name": "Wikipedia: Wallhamn",
+          "url": "https://sv.wikipedia.org/wiki/Wallhamn"
+        }
+      ],
+      "photo": {
+        "commons": "File:Wallhamn.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Ingwik, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Wallhamn.jpg",
+        "photo_match": "Commons: \"Wallhamn cargo port\"; hamnen sedd på avstånd"
+      }
+    },
+    {
+      "id": "tj-lady-ellen",
+      "category": "landmarken",
+      "title": "Skonaren Lady Ellen",
+      "lon": 11.54457,
+      "lat": 57.99087,
+      "year": "1982",
+      "text": "Bröderna Lars och Vilgot Johansson byggde efter kriget upp en stor företagsgrupp i Skärhamn, med fartyg, varv och hamn. Lars, som kallades Olje-Lars, sålde bränsle från båt redan som 15-åring.\n\nTillsammans med sin son ritade han skonaren Lady Ellen, som blev klar 1982. Skrovet byggdes på Kockums varv av ubåtsstål som blivit över. Hon har sin hemmahamn här i Skärhamn.",
+      "sources": [
+        {
+          "name": "Wikipedia: Lars Johansson (redare)",
+          "url": "https://sv.wikipedia.org/wiki/Lars_Johansson_%28redare%29"
+        },
+        {
+          "name": "Wikipedia: Lady Ellen",
+          "url": "https://sv.wikipedia.org/wiki/Lady_Ellen"
+        }
+      ],
+      "photo": {
+        "commons": "File:Lady Ellen Skärhamn Tjörn 2019 08 07 a.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Manfred Werner (Tsui), Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Lady_Ellen_Sk%C3%A4rhamn_Tj%C3%B6rn_2019_08_07_a.jpg",
+        "photo_match": "Commons: \"Lady Ellen in Skärhamn, Tjörn\"; koordinater 57.9909, 11.5446"
+      }
+    },
+    {
+      "id": "tj-djupviks-varv",
+      "category": "berattelser",
+      "title": "Djupviks varv",
+      "lon": 11.696,
+      "lat": 57.9903,
+      "year": "1894",
+      "text": "Varvet grundades 1894 av Johannes Johansson från Orust. Först byggde man små båtar, sedan fiskebåtar, och 1928–29 de första fiskebåtarna till Island. Från 1950 byggdes båtar av aluminium, bland annat åt tullen, marinen och sjöräddningen.\n\nFram till 2017 hade nästan 500 båtar och fartyg levererats härifrån. I dag heter varvet Swede Ship Marine. Bilden visar en bogserbåt som byggs här omkring 1915.",
+      "sources": [
+        {
+          "name": "Wikipedia: Swede Ship Marine",
+          "url": "https://sv.wikipedia.org/wiki/Swede_Ship_Marine"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/021016749775"
+        }
+      ],
+      "photo": {
+        "media": "022yiVGSqhCk",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/021016749775",
+        "photo_match": "Museets titel: \"Bogserbåt under byggnation vid Djupviks varv på Tjörn. Bilden tagen ca 1915.\""
+      }
+    },
+    {
+      "id": "tj-ronnangs-varv",
+      "category": "berattelser",
+      "title": "Rönnängs varv",
+      "lon": 11.57684,
+      "lat": 57.93626,
+      "year": "1919",
+      "text": "Båtbyggaren Viktor Löfberg startade varvet 1919, och det har sedan gått i arv från far till son. Här byggdes bland annat fiskebåtarna Sandö 1948 och Ekefjord 1961.\n\nI dag lagar och sköter man träbåtar och bygger mindre båtar. De gamla varvshusen vid vattnet revs 2012. Bilden är från 1996.",
+      "sources": [
+        {
+          "name": "Wikipedia: Rönnängs varv",
+          "url": "https://sv.wikipedia.org/wiki/R%C3%B6nn%C3%A4ngs_varv"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/021015482743"
+        }
+      ],
+      "photo": {
+        "media": "012uMXcu6xPH",
+        "licence": "pdmark",
+        "credit": "Foto: Björn Ohlén, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/021015482743",
+        "photo_match": "Museets titel: \"Rönnängs varv 1996\"; \"Varvsbyggnaderna. Varvsområdet med båtar och bilar\""
+      }
+    },
+    {
+      "id": "tj-kladesholmen-konserv",
+      "category": "berattelser",
+      "title": "Sillkonserverna på Klädesholmen",
+      "lon": 11.54506,
+      "lat": 57.94899,
+      "year": "Från 1930-talet",
+      "text": "I början av 1900-talet lärde man sig krydda sill, och på 1930-talet växte konservindustrin. Omkring 1950 fanns 25 konservfabriker på ön. Man lade in sill men också sardiner, makrill, hummer, kaviar och till och med plommon.\n\nDe sista fabrikerna har gått samman i Klädesholmen Seafood, och mer än hälften av all matjessill i Sverige kommer härifrån. Sillmuseet Sillebua berättar historien. Bilden från 1949 visar Klockbojens konservfabrik mitt i hamnen.",
+      "sources": [
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        },
+        {
+          "name": "Västsverige: Klädesholmens museum – Sillebua",
+          "url": "https://www.vastsverige.com/en/tjorn/products/kladesholmens-museum-sillebua/"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014291920"
+        }
+      ],
+      "photo": {
+        "media": "022sAXxTdWoQ",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014291920",
+        "photo_match": "Museets titel: \"Klädesholmen 1949.\"; beskrivning: \"Mitt i bilden ligger Klockbojens konservindustri\""
+      }
+    },
+    {
+      "id": "tj-koholmen",
+      "category": "berattelser",
+      "title": "Koholmen – fiskeläget som ritades",
+      "lon": 11.547,
+      "lat": 57.9478,
+      "year": "Slutet av 1800-talet",
+      "text": "När sillen kom tillbaka 1877 byggdes stora magasin där man saltade sill och beredde fisk, och folket blev fler. Mot slutet av 1800-talet började man bygga bostadshus på grannön Koholmen.\n\nDär byggdes husen efter en plan med 146 tomter, medan husen på Klädesholmen hade vuxit fram lite hur som helst. I mitten av 1920-talet bodde 925 människor här. Flygbilden är från 1935.",
+      "sources": [
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014290899"
+        }
+      ],
+      "photo": {
+        "media": "042sAXxS9XNC",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014290899",
+        "photo_match": "Museets titel: \"Flygfoto Klädesholmen 1935\"; \"Koholmen Bohuslän\", Klädesholmen med Koholmen"
+      }
+    },
+    {
+      "id": "tj-kladesholmen-sillen-forsvann",
+      "category": "berattelser",
+      "title": "När sillen försvann",
+      "lon": 11.5362,
+      "lat": 57.9462,
+      "year": "1808",
+      "text": "Under den stora sillperioden 1747–1808 växte Klädesholmen snabbt. Säsongsarbetare kom till salterierna och trankokerierna, och båtar från när och fjärran hämtade saltsill och tran.\n\nÅr 1808 försvann sillen, och samhället blev mycket fattigt. År 1830 bodde bara drygt 400 människor kvar. Bilden visar fiskrensning på Klädesholmen 1862, fotograferad av Carl Curman.",
+      "sources": [
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        }
+      ],
+      "photo": {
+        "commons": "File:Fish cleaning at Klädesholmen, Tjörn, Sweden (3471165582).jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Carl Curman 1862, Riksantikvarieämbetet, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Fish_cleaning_at_Kl%C3%A4desholmen%2C_Tj%C3%B6rn%2C_Sweden_%283471165582%29.jpg",
+        "photo_match": "Commons: \"Fiskrensning på Klädesholmen 1862\", handskrivet på bilden; fotograf Carl Curman"
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-kladesholmsbron",
+      "category": "farjor",
+      "title": "Bron till Klädesholmen",
+      "lon": 11.5545,
+      "lat": 57.95,
+      "year": "1983",
+      "text": "I december 1983 invigdes bron mellan Bleket och Klädesholmen. Innan dess hade man åkt bilfärja i 20 år, och ännu tidigare fanns bara en färja för folk utan bil.\n\nVägen till fastlandet var avgörande för att konservindustrin på ön skulle kunna leva vidare.",
+      "sources": [
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-stockevik",
+      "category": "berattelser",
+      "title": "Stockevik – den isfria hamnen",
+      "lon": 11.5543,
+      "lat": 57.9619,
+      "year": "1800-talet–1950-talet",
+      "text": "Hamnen i Stockevik frös sällan, och därför blev byn en viktig frakthamn på Tjörn. Här fanns ångbåtsbrygga, post- och telegrafstation, affärer och värdshus.\n\nI början av 1930-talet hörde tre galeaser och sex skonerter hemma här. På 1950-talet fanns två fraktfartyg kvar. Bilden från 1953 visar jakten Snygg i hamnen.",
+      "sources": [
+        {
+          "name": "Wikipedia: Stockevik, Tjörns kommun",
+          "url": "https://sv.wikipedia.org/wiki/Stockevik%2C_Tj%C3%B6rns_kommun"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014292449"
+        }
+      ],
+      "photo": {
+        "media": "012sAXxV5pyd",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014292449",
+        "photo_match": "Museets titel: \"Stockevik, Tjörn med jakten SNYGG\" (1953)"
+      }
+    },
+    {
+      "id": "tj-astol-fiskelage",
+      "category": "berattelser",
+      "title": "Fiskeläget Åstol",
+      "lon": 11.5868,
+      "lat": 57.9245,
+      "year": "1900-talet",
+      "text": "På Åstol kretsade nästan allt kring fisket. Här fanns en verkstad där man band trålar, ett isverk som gav is till båtarna och en strandkassa som sålde allt fiskarna behövde. Som mest bodde omkring 550 människor på den lilla ön.\n\nI slutet av 1960-talet fanns inga tomter kvar att bygga på. På 1970-talet tog fisket slut, när även de nya ståltrålarna såldes. Bilden är från 1949.",
+      "sources": [
+        {
+          "name": "Wikipedia: Åstol",
+          "url": "https://sv.wikipedia.org/wiki/%C3%85stol"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014291910"
+        }
+      ],
+      "photo": {
+        "media": "012sAXxTdWiz",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014291910",
+        "photo_match": "Museets titel: \"Åstol hamn Bohuslän\" (1949); på kortet står \"Motiv från Åstol\""
+      }
+    },
+    {
+      "id": "tj-astol-minnessten",
+      "category": "landmarken",
+      "title": "Minnesstenen på Åstol",
+      "lon": 11.58569,
+      "lat": 57.92274,
+      "year": "",
+      "text": "I parken på Åstol står en minnessten med texten ”Till minne över bortgångna fiskare”. Den hedrar öns fiskare.",
+      "sources": [
+        {
+          "name": "Wikimedia Commons: Minnessten Åstol",
+          "url": "https://commons.wikimedia.org/wiki/File:Minnessten_%C3%85stol_01.jpg"
+        }
+      ],
+      "photo": {
+        "commons": "File:Minnessten Åstol 01.jpg",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Foto: Averater, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Minnessten_%C3%85stol_01.jpg",
+        "photo_match": "Commons: \"Minnessten i parken på Åstol. Till minne över bortgångna fiskare\"; koordinater 57.9227, 11.5857"
+      }
+    },
+    {
+      "id": "tj-hoviksnas-baten",
+      "category": "farjor",
+      "title": "Båten från Höviksnäs",
+      "lon": 11.74917,
+      "lat": 58.00972,
+      "year": "Före 1960",
+      "text": "Innan Tjörnbroarna öppnade 1960 gick det ingen bilväg direkt från Tjörn till fastlandet. Den som skulle åka till Göteborg eller Uddevalla tog bussen till Höviksnäs, båten till Stenungsund och sedan tåget.\n\nBilden från 1953 visar båten Hakefjord vid kajen i Höviksnäs.",
+      "sources": [
+        {
+          "name": "Wikipedia: Erik Nordström (landsfiskal)",
+          "url": "https://sv.wikipedia.org/wiki/Erik_Nordstr%C3%B6m_%28landsfiskal%29"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014294291"
+        }
+      ],
+      "photo": {
+        "media": "022sAXxY3Tbx",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014294291",
+        "photo_match": "Museets titel: \"Höviksnäs 1953.\"; beskrivning: \"HAKEFJORD vid kaj\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-kyrkesund-sillen",
+      "category": "berattelser",
+      "title": "Kyrkesund och sillen",
+      "lon": 11.5165,
+      "lat": 58.017,
+      "year": "1700-talet–1906",
+      "text": "Under sillperioderna på 1700- och 1800-talet gick det bra för Kyrkesund, men när sillen försvann blev det fattigt igen. Den sista sillperioden tog slut 1906, och sedan levde man av annat fiske och av fraktfart.\n\nDet gamla namnet på samhället på Tjörnsidan är Sumpen. År 1899 bildades ett municipalsamhälle av fiskelägena Herrön, Staffansholmen, Sumpen, Limhall och Björholmen. Bilden är ett vykort från omkring 1940.",
+      "sources": [
+        {
+          "name": "Wikipedia: Kyrkesund",
+          "url": "https://sv.wikipedia.org/wiki/Kyrkesund"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014337244"
+        }
+      ],
+      "photo": {
+        "media": "042sAYX3riMc",
+        "licence": "pdmark",
+        "credit": "Foto: Carl Alfred Träff, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014337244",
+        "photo_match": "Museets titel: \"Kyrkesund 1940\"; vykort \"Kyrkesund. Hamnparti\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-gronskaren-lotsar",
+      "category": "berattelser",
+      "title": "Lotsarna på Grönskären",
+      "lon": 11.45061,
+      "lat": 58.01599,
+      "year": "1870-talet–1903",
+      "text": "På Altarholmen i Grönskären fanns en lotsstation från mitten av 1870-talet till 1903. Härifrån lotsade man fartyg förbi de farliga Pater Noster-skären. Som mest bodde ett 40-tal personer här, och en lärarinna kom några månader om året och höll skola.\n\nDen 25 augusti 1878 gav sig fyra lotsar ut i en liten öppen segelbåt för att hämta en svårt bränd skeppskock. Båten försvann, och alla fem omkom. I dag finns bara husgrunderna och en källa kvar.",
+      "sources": [
+        {
+          "name": "Tjörns kommun: Grönskärens lotsstation på Altarholmen",
+          "url": "https://www.tjorn.se/kultur-fritid-och-turism/konst-och-kultur/kulturarv-och-museer/gronskarens-lotsstation-pa-altarholmen"
+        }
+      ]
+    },
+    {
+      "id": "tj-akvarellmuseet",
+      "category": "landmarken",
+      "title": "Nordiska Akvarellmuseet",
+      "lon": 11.54028,
+      "lat": 57.98778,
+      "year": "2000",
+      "text": "Museet öppnade år 2000 vid vattnet i Skärhamn och visar akvarellkonst, alltså målningar med vattenfärg. Det har ingen fast utställning utan sex till åtta nya varje år. Här har bland annat Anders Zorn, Elsa Beskow och Lars Lerin visats.\n\nHuset ritades av danska arkitekter. År 2010 blev det Årets museum i Sverige.",
+      "sources": [
+        {
+          "name": "Wikipedia: Nordiska akvarellmuseet",
+          "url": "https://sv.wikipedia.org/wiki/Nordiska_akvarellmuseet"
+        }
+      ],
+      "photo": {
+        "commons": "File:Nordiska akvarellmuseet August 2021 01.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Arild Vågen, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Nordiska_akvarellmuseet_August_2021_01.jpg",
+        "photo_match": "Commons: \"The Nordic Watercolour Museum (Nordiska Akvarellmuseet) … in Skärhamn on the island of Tjörn\""
+      }
+    },
+    {
+      "id": "tj-sjofartsmuseum",
+      "category": "landmarken",
+      "title": "Skärhamns sjöfartsmuseum",
+      "lon": 11.5468,
+      "lat": 57.99012,
+      "year": "1977 (huset från 1872)",
+      "text": "Museet ligger i Cherlinska huset, en gammal sjömansstuga från 1872 och ett av Skärhamns äldsta hus. Inredningen har inte ändrats sedan huset byggdes.\n\nFöreningen De seglade för Tjörn startade museet 1977. Här visas bilder, böcker, föremål från skutorna, motorer och redskap för navigering och fiske.",
+      "sources": [
+        {
+          "name": "Wikipedia: Skärhamns sjöfartsmuseum",
+          "url": "https://sv.wikipedia.org/wiki/Sk%C3%A4rhamns_sj%C3%B6fartsmuseum"
+        }
+      ],
+      "photo": {
+        "commons": "File:Skärhamns sjöfartsmuseum.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Mattias Blomgren, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Sk%C3%A4rhamns_sj%C3%B6fartsmuseum.jpg",
+        "photo_match": "Commons: filen heter \"Skärhamns sjöfartsmuseum\" och visar museet, ett arbetslivsmuseum"
+      }
+    },
+    {
+      "id": "tj-skulptur-pilane",
+      "category": "landmarken",
+      "title": "Skulptur i Pilane",
+      "lon": 11.5542,
+      "lat": 58.0294,
+      "year": "Från 2007",
+      "text": "Sedan 2007 visas varje sommar stora skulpturer intill gravfältet i Pilane, där människor begravdes under järnåldern. Det första året kom 60 000 besökare.\n\nSedan 2016 står Jaume Plensas 14 meter höga huvud Anna kvar uppe på berget året runt.",
+      "sources": [
+        {
+          "name": "Wikipedia: Skulptur i Pilane",
+          "url": "https://sv.wikipedia.org/wiki/Skulptur_i_Pilane"
+        }
+      ],
+      "photo": {
+        "commons": "File:14 m high woman head ANNA by Spanish artist Jaume Plensa.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Ingwik, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:14_m_high_woman_head_ANNA_by_Spanish_artist_Jaume_Plensa.jpg",
+        "photo_match": "Commons: \"the 14 m high woman head ANNA by Spanish artist Jaume Plensa on exhibit in Pilane Tjörn\"; koordinater 58.0299, 11.5511"
+      }
+    },
+    {
+      "id": "tj-tjorn-runt",
+      "category": "berattelser",
+      "title": "Kappseglingen Tjörn Runt",
+      "lon": 11.73,
+      "lat": 57.975,
+      "year": "Från 1963",
+      "text": "Varje år sedan 1963, på tredje lördagen i augusti, seglar omkring tusen båtar runt hela Tjörn. Banan är 28 sjömil lång och går moturs runt ön, med start i Stigfjorden och mål utanför Stenungsön.\n\nBilden visar seglande båtar i Hakefjorden under Tjörn Runt.",
+      "sources": [
+        {
+          "name": "Wikipedia (engelska): Tjörn Runt",
+          "url": "https://en.wikipedia.org/wiki/Tj%C3%B6rn_Runt"
+        }
+      ],
+      "photo": {
+        "commons": "File:Tjörn runt 2003.JPG",
+        "licence": "pdmark",
+        "credit": "Foto: Katharyna, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Tj%C3%B6rn_runt_2003.JPG",
+        "photo_match": "Commons: beskrivning \"Tjörn Runt\", kategorier Tjörn runt och Hakefjorden"
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-bockeberget",
+      "category": "berattelser",
+      "title": "Skyddsrummet i Bockeberget",
+      "lon": 11.61873,
+      "lat": 57.92882,
+      "year": "1939–1945",
+      "text": "Vid Södra hamnen på Dyrön ligger Galleri Bockeberget. Det är ett gammalt skyddsrum från andra världskriget, som i dag används för konst.",
+      "sources": [
+        {
+          "name": "Wikipedia: Stora Dyrön",
+          "url": "https://sv.wikipedia.org/wiki/Stora_Dyr%C3%B6n"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-skarhamn-skutor",
+      "category": "berattelser",
+      "title": "Skutornas hemmahamn",
+      "lon": 11.546,
+      "lat": 57.9874,
+      "year": "1890-talet–1950-talet",
+      "text": "Skärhamn nämns första gången 1724. I slutet av 1800-talet började man använda små jakter både till fiske och till att frakta varor. Sedan kom galeaser och skonare med upp till fyra master, och efter 1950-talet järnfartyg.\n\nUnder första halvan av 1900-talet var Skärhamn Sveriges största hemmahamn för mindre fartyg. Bilden visar hamnen på 1940-talet.",
+      "sources": [
+        {
+          "name": "Wikipedia: Skärhamn",
+          "url": "https://sv.wikipedia.org/wiki/Sk%C3%A4rhamn"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hamnen i Skärhamn, ca 1940-talet.jpg",
+        "licence": "pdmark",
+        "credit": "Vykort: Thyviks förlag, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Hamnen_i_Sk%C3%A4rhamn%2C_ca_1940-talet.jpg",
+        "photo_match": "Commons: \"Hamnen i Skärhamn, ca 1940-talet\", vykort"
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-haron-baten",
+      "category": "farjor",
+      "title": "Båten över Rännan",
+      "lon": 11.5125,
+      "lat": 58.016,
+      "year": "",
+      "text": "Härön skiljs från Tjörn av det smala Kyrkesundet, som här kallas Rännan. Till ön tar man Västtrafiks båt M/S Härön från Kyrkesund.\n\nNästan alla hus på Härön ligger på östsidan, mot sundet. Större delen av ön är naturreservat.",
+      "sources": [
+        {
+          "name": "Wikipedia: Härön",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%A4r%C3%B6n"
+        },
+        {
+          "name": "Wikipedia: Kyrkesund",
+          "url": "https://sv.wikipedia.org/wiki/Kyrkesund"
+        }
+      ],
+      "photo": {
+        "commons": "File:MS Härön 02.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Bengt Oberger, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:MS_H%C3%A4r%C3%B6n_02.jpg",
+        "photo_match": "Commons: \"M/S Härön leaving Härön towards Kyrkesund\""
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-ronnangs-brygga",
+      "category": "farjor",
+      "title": "Rönnängs brygga – båten till öarna",
+      "lon": 11.57623,
+      "lat": 57.93467,
+      "year": "",
+      "text": "Från bryggan i Rönnäng går färjan Hakefjord ut till Tjörnekalv, Åstol och Dyrön. Dyrön är en bilfri ö.\n\nDyrön kan också nås med båt från Rökan och Rörtången, och på sommaren går det båt mellan Åstol och Marstrand.",
+      "sources": [
+        {
+          "name": "Wikipedia: Rönnäng",
+          "url": "https://sv.wikipedia.org/wiki/R%C3%B6nn%C3%A4ng"
+        },
+        {
+          "name": "Wikipedia: Åstol",
+          "url": "https://sv.wikipedia.org/wiki/%C3%85stol"
+        },
+        {
+          "name": "Wikipedia: Stora Dyrön",
+          "url": "https://sv.wikipedia.org/wiki/Stora_Dyr%C3%B6n"
+        }
+      ],
+      "photo": {
+        "commons": "File:Rönnängs brygga 02.jpg",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Foto: Averater, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:R%C3%B6nn%C3%A4ngs_brygga_02.jpg",
+        "photo_match": "Commons: \"Rönnängs brygga på Tjörn\"; koordinater 57.9347, 11.5762"
+      }
+    },
+    {
+      "id": "ock-fiskemuseet",
+      "category": "landmarken",
+      "title": "Fiskemuseet i Hönö Klåva",
+      "lon": 11.64363,
+      "lat": 57.67949,
+      "year": "1986",
+      "text": "Längst ut i Hönö Klåvas hamn ligger Fiskemuseet. Föreningen bildades 1982 och köpte en gammal mekanisk verkstad, och den 13 juni 1986 öppnade museet.\n\nÅret därpå byggdes förskeppet av fiskebåten Normy ihop med museet. Normy byggdes på Hälsö 1938 och var båten som hittade ubåten Ulven 1943. Museet berättar också om andra världskriget, då 31 fiskebåtar och 91 fiskare gick förlorade.",
+      "sources": [
+        {
+          "name": "Fiskemuseet: Föreningens historik",
+          "url": "https://fiskemuseet.se/text1_2.html"
+        },
+        {
+          "name": "Göteborg & Co: Fiskemuseet",
+          "url": "https://www.goteborg.com/platser/fiskemuseet"
+        },
+        {
+          "name": "Wikipedia: Hälsö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%A4ls%C3%B6"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hönö fiskemuseum 02.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Mattias Blomgren, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AH%C3%B6n%C3%B6_fiskemuseum_02.jpg",
+        "photo_match": "Commons: \"Hönö fiskemuseum, Hönö Klåva.\" Skylten \"Fiskemuseum\" syns på huset"
+      }
+    },
+    {
+      "id": "ock-krigets-fiskebatar",
+      "category": "berattelser",
+      "title": "Fiskebåtar i krigets tjänst",
+      "lon": 11.6505,
+      "lat": 57.683,
+      "year": "1939–1945",
+      "text": "Under andra världskriget låg det minor i havet, och fisket blev livsfarligt. Från Hönö gick åtta båtar förlorade, 27 fiskare omkom och 53 hamnade som krigsfångar i Tyskland.\n\nMånga fiskebåtar fick också tjänstgöra i marinen. Bilden visar Hönöbåten GG 286 Bohuslän som hjälpvedettbåt H 423, när den användes för att desarmera minor.",
+      "sources": [
+        {
+          "name": "Wikipedia: Hönö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6"
+        },
+        {
+          "name": "Sjöhistoriska museet",
+          "url": "https://digitaltmuseum.se/011014865623"
+        }
+      ],
+      "photo": {
+        "media": "012uKXR9WbgC",
+        "licence": "pdmark",
+        "credit": "Foto: Marinens pressdetalj, Sjöhistoriska museet",
+        "url": "https://digitaltmuseum.se/011014865623",
+        "photo_match": "Museets titel: \"Hjälpvedettbåten H 423 (204), tidigare fiskebåten GG 286 BOHUSLÄN av Hönö. Desarmering av minor.\" H423 syns på skrovet"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-honokakan",
+      "category": "berattelser",
+      "title": "Hönökakan",
+      "lon": 11.651,
+      "lat": 57.689,
+      "year": "1904",
+      "text": "Hönö har gett namn åt hönökakan, ett platt och mjukt bröd som bakas i runda kakor och säljs i halvor. Den började bakas här 1904.\n\nÅr 1934 öppnade Åke Johannesson Åkes Hembageri på Hönö och började sälja kakorna i Göteborg. Innan bilfärjan kom 1962 fanns ingen väg till fastlandet, så 1960 flyttade bageriet till Torslanda.",
+      "sources": [
+        {
+          "name": "Wikipedia: Hönö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6"
+        },
+        {
+          "name": "Wikipedia: Hönökaka",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6kaka"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hönökaka på tallrik.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Calle Eklund, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AH%C3%B6n%C3%B6kaka_p%C3%A5_tallrik.jpg",
+        "photo_match": "Commons: \"Hönökaka bread\" – en hönökaka på en tallrik (bilden visar brödet, inte bageriet)"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-hedens-kvarn",
+      "category": "landmarken",
+      "title": "Väderkvarnen på Heden",
+      "lon": 11.663,
+      "lat": 57.6945,
+      "year": "Omkring 1875",
+      "text": "Vid Hedens hamn på Hönö står kommunens enda bevarade väderkvarn. Den byggdes omkring 1875, när det fanns flera vindkvarnar för säd på öarna.\n\nKvarnen är en av få som finns kvar längs kusten. Den ägs och sköts i dag av Hönö hembygdsförening.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hönö Hedens kvarn 2019 (P1010216).jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Per A.J. Andersson, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AH%C3%B6n%C3%B6_Hedens_kvarn_2019_%28P1010216%29.jpg",
+        "photo_match": "Commons: \"Hönö Hedens kvarn i juni 2019, en väderkvarn …\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-engelsmannens-hage",
+      "category": "berattelser",
+      "title": "Engelsmännens hage",
+      "lon": 11.66617,
+      "lat": 57.68047,
+      "year": "Början av 1800-talet",
+      "text": "Under Napoleonkrigen i början av 1800-talet var handel med England förbjuden i stora delar av Europa. Då blev Fotö ett upplag för engelska varor, som smugglades vidare under skydd av den engelska flottan.\n\nHär på södra Hönö finns stengärdsgårdar som kallas Engelsmännens hage. Enligt sägnerna var det engelsmännens trädgårdstäppa – eller kanske en gammal begravningsplats.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Wikipedia: Hönö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6"
+        },
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/3065d48f-66af-4f97-9447-0c134f78a603"
+        }
+      ],
+      "photo": {
+        "commons": "File:Engelsmännens hage på Hönö 01.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Mattias Blomgren, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AEngelsm%C3%A4nnens_hage_p%C3%A5_H%C3%B6n%C3%B6_01.jpg",
+        "photo_match": "Commons: \"Engelsmännens hage på södra Hönö i Göteborgs norra skärgård.\""
+      }
+    },
+    {
+      "id": "ock-ersdalsviken",
+      "category": "landmarken",
+      "title": "Ersdalsviken – fiskarnas gamla läger",
+      "lon": 11.6165,
+      "lat": 57.70069,
+      "year": "",
+      "text": "I Ersdalen på nordvästra Hönö finns 48 tomtningar – låga stenvallar efter enkla hyddor där fiskare bodde under fiskesäsongen. De flesta ligger vid Ersdalsviken och Räveskärsbukten, nära goda fiskevatten.\n\nVid Ersdalsviken finns också en offerkälla i en jättegryta i berget. Där skulle man offra något för att det skulle fortsätta gå väl.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Wikipedia: Ersdalens naturreservat",
+          "url": "https://sv.wikipedia.org/wiki/Ersdalens_naturreservat"
+        },
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/784715df-6e83-4aa8-88d2-feb624ddc9f6"
+        }
+      ],
+      "photo": {
+        "commons": "File:Ersdalsviken (P1010125).jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Per A.J. Andersson, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AErsdalsviken_%28P1010125%29.jpg",
+        "photo_match": "Commons: \"Ersdalsviken, sedd inifrån rosensnåren innanför viken.\" (viken, inte tomtningarna)"
+      }
+    },
+    {
+      "id": "ock-hono-missionskyrka",
+      "category": "landmarken",
+      "title": "Hönö missionskyrka",
+      "lon": 11.64567,
+      "lat": 57.68815,
+      "year": "1914",
+      "text": "Väckelsen nådde Hönö i slutet av 1800-talet. Först samlades man i stugorna, och 1889 köpte de troende ett gammalt hus som blev möteslokal. År 1891 bildades Hönö missionsförening.\n\nÅr 1914 byggdes missionskyrkan, med plats för omkring 600 personer. Mycket av arbetet gjordes av frivilliga. Sommartid ordnar kyrkan Hönökonferensen, som lockar många frikyrkliga.",
+      "sources": [
+        {
+          "name": "Länsstyrelsen: Missionshus och missionskyrkor, rapport 2014:34",
+          "url": "https://catalog.lansstyrelsen.se/store/13/resource/2014_34_part1"
+        },
+        {
+          "name": "Wikipedia: Hönö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hönö missionskyrka.jpg",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: Mattias Blomgren, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AH%C3%B6n%C3%B6_missionskyrka.jpg",
+        "photo_match": "Commons: \"Hönö missionskyrka, Ringvägen 4 på Hönö.\""
+      }
+    },
+    {
+      "id": "ock-forsten",
+      "category": "berattelser",
+      "title": "Försten – trålningen börjar",
+      "lon": 11.6488,
+      "lat": 57.6822,
+      "year": "1906",
+      "text": "Fiskebåten GG 102 Försten av Hönö byggdes i Göteborg 1902. Sommaren 1906 började Albin och August Sörensson att tråla med henne.\n\nEfter första världskriget gick fiskarna på öarna allt mer över till trålning. Fisken såldes färsk i Göteborg och gav bra betalt.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014419947"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "media": "022sB3HgRPBd",
+        "licence": "pdmark",
+        "credit": "Foto: samling Olof Hasslöf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014419947",
+        "photo_match": "Museets text, skrivet på bildens baksida: \"GG 102 FÖRSTEN av Hönö … Med denna började Albin och August Sörensson att tråla 1906\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-korseberget",
+      "category": "landmarken",
+      "title": "Korset på Korseberget",
+      "lon": 11.6752,
+      "lat": 57.68415,
+      "year": "1928",
+      "text": "År 1928 satte Coldinuorden upp ett kors av gjutjärn på Korseberget vid Hönö, till minne av sjöfarare. Mitt i korset finns en femuddig stjärna med ett öga.\n\nOrden har länge satt upp kors i skärgården. Seden går tillbaka till de kors som sjöfarare förr reste för att visa att en plats var utforskad.",
+      "sources": [
+        {
+          "name": "Wikipedia: Hönö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%B6n%C3%B6"
+        },
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/5c24f2b1-d4b7-45be-80ae-23b577133312"
+        }
+      ]
+    },
+    {
+      "id": "ock-klatten",
+      "category": "landmarken",
+      "title": "Ödekyrkogården på Klätten",
+      "lon": 11.62492,
+      "lat": 57.6628,
+      "year": "1500-talet",
+      "text": "På skäret Klätten sydväst om Fotö finns en begravningsplats från 1500-talet, omgiven av en låg stenvall. Här begravdes sjömän som förts i land.\n\nKlätten låg vid en av Nordeuropas viktigaste handelsleder, och Klätthamnen var en ankarplats på vägen in mot Göteborg. På holmarna runt omkring finns många tomtningar efter fiskare.",
+      "sources": [
+        {
+          "name": "Wikipedia: Fotö",
+          "url": "https://sv.wikipedia.org/wiki/Fot%C3%B6"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/329ffb00-eddf-4bfa-94e5-7e43830975c6"
+        }
+      ]
+    },
+    {
+      "id": "ock-foto-hamn",
+      "category": "bilder",
+      "title": "Fotö hamn",
+      "lon": 11.65395,
+      "lat": 57.66754,
+      "year": "Från 1600-talet",
+      "text": "Den förste kände bofaste på Fotö var Lars Pedersson, som levde på 1600-talet. Bebyggelsen låg troligen vid den gamla hamnen.\n\nEfter första världskriget började Fotöfiskarna tråla, och hamnen byggdes ut på 1930-talet. Senare blev den för trång, och en ny fiskehamn byggdes på Söö. Vykortet visar den gamla hamnen.",
+      "sources": [
+        {
+          "name": "Wikipedia: Fotö",
+          "url": "https://sv.wikipedia.org/wiki/Fot%C3%B6"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/021018291684"
+        }
+      ],
+      "photo": {
+        "media": "02346xgx4BB6",
+        "licence": "pdmark",
+        "credit": "Foto: Aerofoto, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/021018291684",
+        "photo_match": "Tryckt på vykortet: \"Hamnen, Fotö\". Museets beskrivning: \"Vykort med motiv över Fotö hamn.\""
+      }
+    },
+    {
+      "id": "ock-svarta-krakan",
+      "category": "berattelser",
+      "title": "Svarta Kråkan",
+      "lon": 11.63311,
+      "lat": 57.66671,
+      "year": "1823",
+      "text": "Den 9 maj 1823 förliste slupen Frau Metta, som också kallades Svarta Kråkan, här väster om Fotö. Vraket ligger så grunt att man har kunnat få upp porslin med en skalriva.\n\nI de gamla anteckningarna står bara: ”Piratöverfall?” Vad som verkligen hände vet ingen.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/8f7e20a3-455c-43b1-a5cf-bd2393a99ea8"
+        }
+      ]
+    },
+    {
+      "id": "ock-ockero-nya-kyrka",
+      "category": "landmarken",
+      "title": "Öckerö nya kyrka",
+      "lon": 11.64487,
+      "lat": 57.70828,
+      "year": "1906",
+      "text": "När befolkningen växte blev den gamla kyrkan för liten. Den 16 september 1906 invigdes den nya kyrkan, byggd av granit från Smögen uppe på berget Sörgårds vale.\n\nKyrkan syns vida omkring och fungerar som sjömärke. De tre korfönstren visar ”det stora fiskafänget”. Bilden är tagen 1923.",
+      "sources": [
+        {
+          "name": "Wikipedia: Öckerö nya kyrka",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6_nya_kyrka"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "commons": "File:Öckerö kyrka - KMB - 16000200007788.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Sven Brandel 1923, Riksantikvarieämbetet",
+        "url": "https://commons.wikimedia.org/wiki/File%3A%C3%96cker%C3%B6_kyrka_-_KMB_-_16000200007788.jpg",
+        "photo_match": "Commons/RAÄ:s bildbank: \"Öckerö kyrka … Nya kyrkan från söder\", 1923"
+      }
+    },
+    {
+      "id": "ock-jakobs-bratt",
+      "category": "berattelser",
+      "title": "Jakobs bratt",
+      "lon": 11.6445,
+      "lat": 57.7015,
+      "year": "",
+      "kind": "sägen",
+      "text": "Jakobs bratt är en klippa på Öckerö. Enligt sägnen bordades fiskaren Jakobs båt av ett örlogsskepp, och han tvingades lotsa fartyget genom skärgården.\n\nNär det gick dåligt hoppade han överbord och simmade via Fotö och Hönö till Öckerö. Där gömde han sig under klippan och kastade sin mössa i vattnet, så att förföljarna trodde att han hade drunknat. Bilden från Hönö Röd visar Jakobs bratt till höger.",
+      "sources": [
+        {
+          "name": "Wikipedia: Öckerö (ö)",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6_%28%C3%B6%29"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014421724"
+        }
+      ],
+      "photo": {
+        "media": "042sB3HjNMTT",
+        "licence": "pdmark",
+        "credit": "Foto: Olof Hasslöf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014421724",
+        "photo_match": "Museets text: \"Hönö Röds fiskebåtshamn. Berget t.h. \"Jacobs Bratt\" på Öckerö.\" Klippan syns till höger i bilden"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-sillkonserv",
+      "category": "berattelser",
+      "title": "Sillkonserver på Öckerö",
+      "lon": 11.6575,
+      "lat": 57.706,
+      "year": "Omkring 1900–1920",
+      "text": "När sillen kom tillbaka i slutet av 1800-talet växte fiskelägena på Öckerö. Bilden visar en konservfabrik på ön i början av 1900-talet.\n\nKvinnor och män arbetar med att gäla och packa sill, bland tunnor och korgar fulla med fisk.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014327135"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "media": "022sAYJ9BeTn",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014327135",
+        "photo_match": "Museets beskrivning: \"Gälning och packning av sill i en konservfabrik på Öckerö.\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-kommunvapnet",
+      "category": "berattelser",
+      "title": "Öckerös vapen",
+      "lon": 11.65659,
+      "lat": 57.7095,
+      "year": "1956",
+      "text": "Öckerö kommuns vapen visar ett stim sillar i silver på blå botten, och ovanför dem en blå roddbåt. Det berättar om hur viktigt fisket har varit för öarna.\n\nVapnet antogs av Öckerö landskommun 1956. Kommunhuset här på Sockenvägen blev klart 2006.",
+      "sources": [
+        {
+          "name": "Wikipedia: Öckerö kommun",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6_kommun"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "commons": "File:Öckerö kommunvapen - Riksarkivet Sverige.png",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Målning: Vladimir A. Sagerlund, Riksarkivet (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3A%C3%96cker%C3%B6_kommunvapen_-_Riksarkivet_Sverige.png",
+        "photo_match": "Commons: \"Coat of arms of the municipality of Öckerö, Sweden\", målat vid Riksarkivet"
+      }
+    },
+    {
+      "id": "ock-bremer-skottland",
+      "category": "berattelser",
+      "title": "Smugglarkungen vid Skottland",
+      "lon": 11.648,
+      "lat": 57.713,
+      "year": "1944",
+      "text": "Ernst Bremer föddes på Öckerö 1886 och blev känd som ”smugglarkungen” på 1920-talet.\n\nÅr 1944 tog han sig med sin fiskebåt förbi de tyska minfälten i Nordsjön och fiskade utanför Skottland. Britterna misstänkte att han var tysk spion, och han satt fängslad i Storbritannien i ett år. Det blev en diplomatisk strid mellan länderna.",
+      "sources": [
+        {
+          "name": "Wikipedia: Ernst Bremer",
+          "url": "https://sv.wikipedia.org/wiki/Ernst_Bremer"
+        }
+      ],
+      "photo": {
+        "commons": "File:Ernst Bremer.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, Tullmuseet (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3AErnst_Bremer.jpg",
+        "photo_match": "Commons: titel och beskrivning \"Ernst Bremer\", omkring 1925"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-ulven",
+      "category": "berattelser",
+      "title": "Här hittades ubåten Ulven",
+      "lon": 11.44667,
+      "lat": 57.75083,
+      "year": "1943",
+      "text": "Den 15 april 1943 gick ubåten Ulven på en tysk mina under en övning sydväst om Stora Pölsan. Alla 33 ombord omkom. I tre veckor letade marinen och många fiskebåtar, i hårt väder och bland minor.\n\nDen 5 maj fick fiskebåten Normy från Hälsö napp här, på 52 meters djup. En dykare från bärgningsfartyget Belos kunde bekräfta att han stod på Ulvens torn. Bilden visar Ulven 1940.",
+      "sources": [
+        {
+          "name": "Wikipedia: Ulvenkatastrofen",
+          "url": "https://sv.wikipedia.org/wiki/Ulvenkatastrofen"
+        },
+        {
+          "name": "Wikipedia: Hälsö",
+          "url": "https://sv.wikipedia.org/wiki/H%C3%A4ls%C3%B6"
+        }
+      ],
+      "photo": {
+        "commons": "File:HMS Ulven IV561.jpg",
+        "licence": "cc0",
+        "credit": "Foto: okänd fotograf, Marinmuseum (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3AHMS_Ulven_IV561.jpg",
+        "photo_match": "Commons: \"HMS Ulven\", 1940, kategori HMS Ulven (submarine, 1930); \"Uv\" syns på tornet"
+      }
+    },
+    {
+      "id": "ock-westfalen",
+      "category": "berattelser",
+      "title": "Fångfartyget Westfalen",
+      "lon": 11.45476,
+      "lat": 57.77773,
+      "year": "1944",
+      "text": "Westfalen var ett tyskt fartyg som på 1930-talet låg ute på Atlanten och sköt iväg postflygplan med en katapult. Under kriget fraktade hon soldater och fångar mellan Norge och Tyskland.\n\nDen 7 september 1944 gick hon på en mina här och sjönk. Bara 78 av dem ombord överlevde. De flesta av de inlåsta norska fångarna dog, bland dem Petter Moen.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/945ef520-147d-4520-ab29-b2caf11be4db"
+        },
+        {
+          "name": "Riksantikvarieämbetet (antal överlevande)",
+          "url": "https://app.raa.se/open/fornsok/lamning/f63e35c2-e435-42e7-b7b3-72124ef4e997"
+        },
+        {
+          "name": "Wikipedia: SS Westfalen (1905)",
+          "url": "https://en.wikipedia.org/wiki/SS_Westfalen_%281905%29"
+        }
+      ],
+      "photo": {
+        "commons": "File:German aircraft tender Westfalen at Tromsø c1943.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3AGerman_aircraft_tender_Westfalen_at_Troms%C3%B8_c1943.jpg",
+        "photo_match": "Commons: \"The German aircraft tender Westfalen at Tromsø, Norway, circa in 1943\", kategori Westfalen (ship, 1905)"
+      }
+    },
+    {
+      "id": "ock-mode",
+      "category": "berattelser",
+      "title": "Ångaren Mode minsprängs",
+      "lon": 11.44614,
+      "lat": 57.79179,
+      "year": "1944",
+      "text": "Natten till den 20 juli 1944 var ångaren Mode på väg från Norge med salpeter när en mina exploderade. Fartyget sjönk på fem minuter.\n\nElva män och en kvinna tog sig upp i en livbåt och styrde mot Björkö, där en minsvepare hjälpte dem i land. Tre man omkom, bland dem kaptenen och lotsen.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/16df050e-c66f-4dd4-ba45-d3774d775356"
+        }
+      ]
+    },
+    {
+      "id": "ock-manja",
+      "category": "berattelser",
+      "title": "Manja i dimman",
+      "lon": 11.59893,
+      "lat": 57.68322,
+      "year": "1913",
+      "text": "I februari 1913 körde ångaren Manja, lastad med kol från Wales, på grund på Hönö Både i tät dimma. De 17 ombord stannade på fartyget och väntade på dagsljuset.\n\nPå morgonen kom en fiskare med motorbåt, och snart låg ett tjugotal fiskebåtar runt Manja och hjälpte till att lasta ur kolen. Men vinden ökade till storm, och natten efter bröts fartyget av.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/ace5a4ec-4543-43ac-a0f9-ab935117cf65"
+        }
+      ]
+    },
+    {
+      "id": "ock-jw-berg",
+      "category": "berattelser",
+      "title": "J W Bergs verkstad på Hälsö",
+      "lon": 11.65769,
+      "lat": 57.73534,
+      "year": "Från 1912",
+      "text": "Johan Wiktor Berg byggde upp ett varv och en mekanisk verkstad på Hälsö. En av de första anställda började 1912. Verkstaden tillverkade bland annat trålvinschar, och 1935 byggdes bogserbåten Ulla här.\n\nBilden togs när J W Berg fyllde 40 år 1925, tillsammans med personalen: smeder, montörer, timmermän och svarvare.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/0210115229333"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/0210115229335"
+        },
+        {
+          "name": "Sjöhistoriska museet",
+          "url": "https://digitaltmuseum.se/021015775550"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014475324"
+        }
+      ],
+      "photo": {
+        "media": "069EGMC2TQkaS",
+        "licence": "pdmark",
+        "credit": "Foto: okänd fotograf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/0210115229333",
+        "photo_match": "Medföljande text: \"Fotografi taget i anledning av J W Bergs 40-årsdag 1925\", med namn på personalen"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-halso-varv",
+      "category": "bilder",
+      "title": "Båtvarven på Hälsö",
+      "lon": 11.65838,
+      "lat": 57.73141,
+      "year": "",
+      "text": "Varven blev mycket viktiga för Hälsö från slutet av 1800-talet. Här byggdes fiskebåtar av trä, bland dem Normy 1938.\n\nBilden visar östra Hälsö med Bergs varv till vänster och Petters varv till höger, båda med nya båtar under bygge.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014421943"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Fiskemuseet: Föreningens historik",
+          "url": "https://fiskemuseet.se/text1_2.html"
+        }
+      ],
+      "photo": {
+        "media": "042sB3HjPMkM",
+        "licence": "pdmark",
+        "credit": "Foto: Olof Hasslöf, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014421943",
+        "photo_match": "Museets text: \"Bergs varv till vänster. Petters till höger, båda med nybyggen i arbete. Östsidan av Hälsö.\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-rodhe-halso",
+      "category": "berattelser",
+      "title": "Predikan från båten",
+      "lon": 11.65622,
+      "lat": 57.73312,
+      "year": "1868–1869",
+      "text": "Somrarna 1868 och 1869 bodde rektor B C Rodhe från Göteborg på Hälsö. Varje torsdagseftermiddag predikade han, och många kom i båtar från grannöarna för att lyssna.\n\nIbland samlades folket på stranden medan Rodhe satt i en båt en bit ut och talade till dem. År 1914 byggde Hälsö missionsförening ett eget missionshus här vid Bergavägen.",
+      "sources": [
+        {
+          "name": "Länsstyrelsen: Missionshus och missionskyrkor, rapport 2014:34",
+          "url": "https://catalog.lansstyrelsen.se/store/13/resource/2014_34_part1"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "ock-burosund",
+      "category": "landmarken",
+      "title": "Tomtningarna vid Burösund",
+      "lon": 11.6371,
+      "lat": 57.73283,
+      "year": "",
+      "text": "Runt Burösund väster om Hälsö finns kommunens största samling tomtningar – resterna av enkla bodar där fiskare bodde under fiskesäsongen, innan de fasta fiskelägena fanns. Platsen är av riksintresse.\n\nPå Äxholmen är tomtningarna byggda vägg i vägg, nästan som en liten by. Flygbilden är från 1990.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/dd8e6281-cb3e-4569-aceb-8978b6785ec0"
+        }
+      ],
+      "photo": {
+        "commons": "File:Äxholmen - KMB - 16000300022974.jpg",
+        "licence": "cc-by-2.5",
+        "credit": "Foto: Jan Norrman, Riksantikvarieämbetet (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3A%C3%84xholmen_-_KMB_-_16000300022974.jpg",
+        "photo_match": "Commons/RAÄ:s bildbank: \"Hällsö-Burö. Stor koncentration välbevarade tomtningar. … Motiv: Äxholmen\", flygbild 14 september 1990"
+      }
+    },
+    {
+      "id": "ock-ejdern",
+      "category": "farjor",
+      "title": "Ångaren Inland blir Ejdern",
+      "lon": 11.6602,
+      "lat": 57.7318,
+      "year": "1936",
+      "text": "Ångaren Inland byggdes i Göteborg 1891 och gick mellan Göteborg, Marstrand och Stenungsund. År 1936 köptes hon av Trafik AB Öckerö Skärgård, som hade sin hemort på Hälsö, och fick namnet Ejdern.\n\nFöre bilfärjorna var ångbåtarna och bryggorna öarnas viktigaste kontakt med Göteborg. Ejdern såldes vidare redan 1941.",
+      "sources": [
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014497793"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014339247"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014337028"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "media": "042sAYX6ph9Y",
+        "licence": "pdmark",
+        "credit": "Foto: Hugo Hallgren, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014339247",
+        "photo_match": "Text som följde bilden: \"Ång. \"Inland\".\" Namnet INLAND syns på fartyget"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-belos-kalvsund",
+      "category": "bilder",
+      "title": "Belos i Kalvsund",
+      "lon": 11.6765,
+      "lat": 57.708,
+      "year": "1943",
+      "text": "Våren 1943 låg marinens bärgningsfartyg Belos i Kalvsund under sökandet efter ubåten Ulven. Belos hade Europas enda dykarklocka för att rädda en ubåtsbesättning.\n\nNär Ulven hade bärgats bogserades hon den 1 augusti 1943 genom skärgården, förbi Kalvsund, till Eriksbergs varv. Öborna hälsade henne med flaggorna på halv stång.",
+      "sources": [
+        {
+          "name": "Wikipedia: Ulvenkatastrofen",
+          "url": "https://sv.wikipedia.org/wiki/Ulvenkatastrofen"
+        }
+      ],
+      "photo": {
+        "commons": "File:BelosFo62625.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Marinens pressdetalj (Wikimedia Commons)",
+        "url": "https://commons.wikimedia.org/wiki/File%3ABelosFo62625.jpg",
+        "photo_match": "Commons: \"Salvage-vessel HMS Belos in Kalvsund, Bohuslän, Sweden in april 1943.\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-kalvsund-hamn",
+      "category": "berattelser",
+      "title": "Kalvsund – hamnen där man väntade",
+      "lon": 11.6845,
+      "lat": 57.706,
+      "year": "Från 1532",
+      "text": "Kalvsund nämns redan 1532 i en holländsk sjöbok. Här kunde fartyg ligga i dagar eller veckor och vänta på rätt vind, och ön blev ett hem för lotsar, skeppare och fiskare.\n\nPå ön fanns lots, tull och krog, och 1822 ett gästgiveri. Kalvsund blev öarnas första badort 1865 och fick socknens första poststation 1875. Bilden är från 1927.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Wikipedia: Kalvsund",
+          "url": "https://sv.wikipedia.org/wiki/Kalvsund"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014463758"
+        }
+      ],
+      "photo": {
+        "media": "012sBXietZro",
+        "licence": "pdmark",
+        "credit": "Foto: Erik Almqvist, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014463758",
+        "photo_match": "Museets notering: \"Kalvsund, 31 Juli 1927.\" Vy mot samhället Kalvsund från havet"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-groto-sten",
+      "category": "berattelser",
+      "title": "Grötö – stenarnas ö",
+      "lon": 11.677,
+      "lat": 57.6935,
+      "year": "Namnet 1544",
+      "text": "Namnet Grötö kommer från det västsvenska ordet gröt, som betyder sten eller stenrammel. Det syftar på den stora moränen med grova stenar längs öns västra sida. Namnet finns nedskrivet redan 1544.\n\nPå 1500-talet fanns bara två skattskrivna män på ön. År 1764 bildade tre grötöbor ett vadlag tillsammans med fiskare från Hönö och Öckerö.",
+      "sources": [
+        {
+          "name": "Wikipedia: Grötö, Öckerö kommun",
+          "url": "https://sv.wikipedia.org/wiki/Gr%C3%B6t%C3%B6%2C_%C3%96cker%C3%B6_kommun"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "commons": "File:Grötö klappersten.JPG",
+        "licence": "cc-by-sa-4.0",
+        "credit": "Foto: VORDME, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AGr%C3%B6t%C3%B6_klappersten.JPG",
+        "photo_match": "Commons: \"Klapperstensfält på Grötö\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-skarvik",
+      "category": "bilder",
+      "title": "Skarvik på Björkö",
+      "lon": 11.673,
+      "lat": 57.7333,
+      "year": "",
+      "text": "Skarvik är Björkös hamn och centrum. Under 1700-talets sillperiod var Björkö socknens huvudhamn, och en tid fanns 20 trankokerier samtidigt på ön.\n\nFrån 1860-talet kom sommargäster, och på 1890-talet byggdes badhus, societetshus och restauranger. Vykortet kommer från fotografen Carl Alfred Träffs samling.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Wikipedia: Björkö, Öckerö kommun",
+          "url": "https://sv.wikipedia.org/wiki/Bj%C3%B6rk%C3%B6%2C_%C3%96cker%C3%B6_kommun"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014336956"
+        }
+      ],
+      "photo": {
+        "media": "022sAYX3qhzG",
+        "licence": "pdmark",
+        "credit": "Foto: Carl Alfred Träff, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014336956",
+        "photo_match": "Tryckt text på kortet: \"Skarvik Björkö.\""
+      }
+    },
+    {
+      "id": "ock-bjorko-missionskyrka",
+      "category": "landmarken",
+      "title": "Björkö missionskyrka",
+      "lon": 11.68242,
+      "lat": 57.73427,
+      "year": "1883",
+      "text": "På 1860- och 70-talen hölls väckelsemöten i hemmen på Björkö, och på sommaren ute i det fria. Det första missionshuset byggdes 1883 och kostade 1 800 kronor, plus mat och husrum åt arbetarna.\n\nÅr 1905 byggdes ett nytt och större missionshus på samma plats. Det används fortfarande, sedan 1958 klätt i gult tegel.",
+      "sources": [
+        {
+          "name": "Länsstyrelsen: Missionshus och missionskyrkor, rapport 2014:34",
+          "url": "https://catalog.lansstyrelsen.se/store/13/resource/2014_34_part1"
+        }
+      ],
+      "photo_link": {
+        "name": "Vykort: Östergården, Björkö med missionshuset (Bohusläns museum)",
+        "url": "https://digitaltmuseum.se/011014336950"
+      }
+    },
+    {
+      "id": "ock-norra-bjorko",
+      "category": "berattelser",
+      "title": "Det stängda norra Björkö",
+      "lon": 11.679,
+      "lat": 57.748,
+      "year": "1930-talet–1980-talet",
+      "text": "På norra Björkö finns gamla försvarsanläggningar från kustartilleriet. De skulle skydda den norra inseglingen till Göteborgs hamn.\n\nOmrådet var militärt från 1930-talet och stängt för allmänheten fram till 1980-talet. Därför är naturen och de gamla gårdarna här ovanligt väl bevarade. Anläggningarna i berget är i dag igenbommade.",
+      "sources": [
+        {
+          "name": "Wikipedia: Björkö, Öckerö kommun",
+          "url": "https://sv.wikipedia.org/wiki/Bj%C3%B6rk%C3%B6%2C_%C3%96cker%C3%B6_kommun"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "ock-knippla-tatast",
+      "category": "bilder",
+      "title": "Knippla – skärgårdens tätaste ö",
+      "lon": 11.6515,
+      "lat": 57.7535,
+      "year": "Från 1778",
+      "text": "De första som bosatte sig på Knippla kom från Hyppeln 1778, under den stora sillperioden. Knippla tillhörde kronan, medan grannön Källö hörde till Hyppeln.\n\nNär sillen kom tillbaka på 1870-talet byggdes husen tätt på klipporna, och Knippla blev den tätast bebyggda ön i Göteborgs skärgård. Flygbilden är från 1952.",
+      "sources": [
+        {
+          "name": "Wikipedia: Källö-Knippla",
+          "url": "https://sv.wikipedia.org/wiki/K%C3%A4ll%C3%B6-Knippla"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Bohusläns museum",
+          "url": "https://digitaltmuseum.se/011014292074"
+        }
+      ],
+      "photo": {
+        "media": "012sAXxV4ovY",
+        "licence": "pdmark",
+        "credit": "Foto: AB Flygtrafik Bengtsfors, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014292074",
+        "photo_match": "AB Flygtrafik Bengtsfors: \"Källö-Knippla Bohuslän\", 1952"
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-knippla-varv",
+      "category": "berattelser",
+      "title": "Knippla skeppsvarv",
+      "lon": 11.65362,
+      "lat": 57.75258,
+      "year": "1940–1970-talet",
+      "text": "På Knippla fanns ett varv som byggde fiskebåtar av trä. Efter andra världskriget byggdes fiskebåtar här åt Island, och omkring 1950 även åt Sovjetunionen.\n\nVarvet byggde också minsvepare åt marinen, bland annat HMS Blackan 1960 och HMS Gåssten 1972.",
+      "sources": [
+        {
+          "name": "Wikipedia: Knippla skeppsvarv",
+          "url": "https://sv.wikipedia.org/wiki/Knippla_skeppsvarv"
+        }
+      ],
+      "photo_link": {
+        "name": "Foto av Knippla skeppsvarv 1980 (Bohusläns museum)",
+        "url": "https://digitaltmuseum.se/011014427072"
+      }
+    },
+    {
+      "id": "ock-hyppeln",
+      "category": "berattelser",
+      "title": "Hyppeln – ön som en puckel",
+      "lon": 11.61,
+      "lat": 57.76,
+      "year": "1500-talet",
+      "text": "En hyppel betyder knöl eller puckel på dialekten, och namnet syftar på öns form. Den första bebyggelsen låg på 1500-talet mitt på ön, på en plats som än i dag kallas Gården.\n\nPå 1600-talet ägdes ön av skärgårdsbonden Olof Hansson. Under sillperioden på 1700-talet byggdes de första husen vid Stranden, där hamnen ligger.",
+      "sources": [
+        {
+          "name": "Wikipedia: Hyppeln",
+          "url": "https://sv.wikipedia.org/wiki/Hyppeln"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hyppeln.jpg",
+        "licence": "cc-by-3.0",
+        "credit": "Foto: Björn J., Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File%3AHyppeln.jpg",
+        "photo_match": "Commons: \"Hyppeln, an island in the Gothenburg northern archipelago.\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-utter-anders",
+      "category": "berattelser",
+      "title": "Utter-Anders och valrossen",
+      "lon": 11.62,
+      "lat": 57.78,
+      "year": "1927",
+      "text": "Rörös mest kända invånare var Anders Olsson, kallad Utter-Anders (1885–1980). Han levde som jägare, fiskare och båtbyggare och bodde med sin far i ett hus som delvis var byggt av vrakgods.\n\nDen 10 januari 1927 sköts en valrosshane vid Rörö. Det berättas att Utter-Anders fällde den med tre skott i samma hål. Valrossen står uppstoppad på Göteborgs Naturhistoriska museum.",
+      "sources": [
+        {
+          "name": "Wikipedia: Rörö",
+          "url": "https://sv.wikipedia.org/wiki/R%C3%B6r%C3%B6"
+        },
+        {
+          "name": "Göteborgs Naturhistoriska museum",
+          "url": "https://digitaltmuseum.se/021015949376"
+        }
+      ],
+      "photo": {
+        "media": "022wX1xf9bVM",
+        "licence": "cc-by-4.0",
+        "credit": "Foto: Göteborgs Naturhistoriska museum",
+        "url": "https://digitaltmuseum.se/021015949376",
+        "photo_match": "Museets text: \"monterad hanvalross. Denne fälldes 10/1 1927 vid Rörö i Göteborgs norra skärgård\"; tryckt på kortet: \"Fälld 10 jan. 1927 vid Rörö\""
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-denia",
+      "category": "berattelser",
+      "title": "Vraket Denia",
+      "lon": 11.61066,
+      "lat": 57.79943,
+      "year": "1967",
+      "text": "Den 26 oktober 1967 gick lastfartyget Denia på grund vid Lekskärs fyr utanför Marstrand. Hon kom loss men läckte, och besättningen försökte sätta henne på grund vid Rörö. Det lyckades inte, och fartyget sjönk här.\n\nVraket står på rätt köl, och i lastrummet ligger fortfarande pappersrullar. På 1980-talet använde marinen det för övningar.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet",
+          "url": "https://app.raa.se/open/fornsok/lamning/e1a67afe-d4c7-4fa0-91ec-7175b7b42b97"
+        }
+      ]
+    },
+    {
+      "id": "kar-karrslatt-by",
+      "category": "berattelser",
+      "title": "Kärrslätts by och skiftet 1829",
+      "lon": 11.604891,
+      "lat": 58.027228,
+      "year": "1829–1831",
+      "text": "Kärrslätt var ett helt hemman som fem jordägare delade på. Gårdarna låg samlade vid landsvägen, och byn skulle hålla en båtsman åt flottan. Båtsmanstorpet var gemensamt. Enligt Riksantikvarieämbetet är byn känd sedan 1650-talet.\n\nÅr 1829 begärde bonden Christian Andersson laga skifte, och lantmätaren C. H. Hällström mätte upp marken och ritade kartan på bilden. Bönderna ville helst slippa flytta ut sina hus. Byn hade tre brunnar vid gårdarna, flera dammar och källor och en gemensam lertäkt. Skiftet fastställdes i maj 1831.",
+      "sources": [
+        {
+          "name": "Lantmäteriet, laga skifte i Kärrslätt 1829–1831, karta och protokoll (akt 14-STE-419)",
+          "url": "https://historiskakartor.lantmateriet.se/data/image-service/document.pdf?archive=REG&id=14-STE-419"
+        },
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 578:1 (Kärrslätts gamla tomt)",
+          "url": "https://app.raa.se/open/fornsok/lamning/87a8156c-64b1-46fd-a1c0-187548a417e8"
+        }
+      ],
+      "photo": {
+        "file": "karrslatt-1829.webp",
+        "licence": "pdmark",
+        "credit": "Karta: C. H. Hällström 1829, Lantmäteriet (Historiska kartor)",
+        "url": "https://historiskakartor.lantmateriet.se/data/image-service/document.pdf?archive=REG&id=14-STE-419",
+        "photo_match": "Utsnitt av kartan i akt 14-STE-419; kartans titel: ”Carta öfwer ägorne till Hemmanet Kärrslätt i Bohus Län, Tjörns Härad och Stenkyrke Socken. Författad år 1829 af C. H. Hällström”."
+      },
+      "approx": true
+    },
+    {
+      "id": "kar-haller",
+      "category": "landmarken",
+      "title": "Häller – nämnd redan 1354",
+      "lon": 11.618486,
+      "lat": 58.020018,
+      "year": "Nämns 1354, bilden 1923",
+      "text": "Häller är en av de äldsta kända gårdarna här. Den nämns som ”Undherhelli” i ett brev från den 2 augusti 1354, som finns kvar i en avskrift från 1495. Enligt lantmäteriets karta från skiftet på 1840-talet låg den gamla gårdstomten här, och även ruinen av Vår Frus kyrka ligger på Hällers mark.\n\nBilden togs den 12 augusti 1923. Fotografen skrev på den: ”Häller, Stenkyrka socken – Där Lisas mor föddes”.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 560:1 (Hällers gamla tomt)",
+          "url": "https://app.raa.se/open/fornsok/lamning/d457ac7f-87de-49ea-a1bf-eff90bdb31f8"
+        },
+        {
+          "name": "Isof, ortnamnsregistret, kort för Häller",
+          "url": "https://www4.isof.se/NAU/bilder/_s2ox001/228107a1/p1/0000125a.pdf"
+        },
+        {
+          "name": "Riksantikvarieämbetet, Vårfrukyrkan, Stenkyrka-Häller 1:7",
+          "url": "https://pub.raa.se/visa/dokumentation/7515e4ea-dabb-4c8d-8b92-90bafde2a086"
+        },
+        {
+          "name": "Bohusläns museum (bilden)",
+          "url": "https://digitaltmuseum.se/011014347803"
+        }
+      ],
+      "photo": {
+        "media": "042sAYdcrBvu",
+        "licence": "pdmark",
+        "credit": "Foto: Johan August Johansson, Bohusläns museum",
+        "url": "https://digitaltmuseum.se/011014347803",
+        "photo_match": "Museets titel: \"Enligt text på fotot: ”Häller, Stenkyrka socken Tjörn - Där Lisas mor föddes - 12/8 1923”\"; texten syns handskriven på bilden."
+      },
+      "approx": true
+    },
+    {
+      "id": "kar-kungahogen",
+      "category": "landmarken",
+      "title": "Kungahögen och gravfältet vid Hoga",
+      "lon": 11.614867,
+      "lat": 58.018227,
+      "year": "",
+      "text": "Här ligger ett gravfält med ett trettiotal gravar: sex runda gravhögar och 25 låga stensättningar, övervuxna med gräs. Den största högen kallas Kungahögen. Den är omkring 14 meter bred och en meter hög.\n\nFörr var gravfältet mer än dubbelt så brett. Inför en ny sträckning av väg 723 grävde arkeologer omkring 2005 på åkern väster om vägen. Där fanns 22 högar som plogats bort, och 21 av dem undersöktes.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 171:1 (Kungahögen, gravfält)",
+          "url": "https://app.raa.se/open/fornsok/lamning/c816cbdc-9f46-4ec9-9288-cd54670e31df"
+        },
+        {
+          "name": "Isof, ortnamnsregistret, kort för Kungahögen",
+          "url": "https://www4.isof.se/NAU/bilder/_s2ox001/228107a1/p2/0000301a.pdf"
+        }
+      ]
+    },
+    {
+      "id": "kar-dosar-haketorp",
+      "category": "landmarken",
+      "title": "Dösarna vid Haketorp",
+      "lon": 11.626582,
+      "lat": 58.025623,
+      "year": "Omkring 3600–3350 f.Kr.",
+      "text": "Här finns resterna av två dösar. En dös är en gravkammare av stora stenblock, den äldsta sortens stengrav i Norden, byggd för ungefär 5 500 år sedan. Här låg kamrarna inne i runda högar, 17 och 12 meter breda.\n\nI dag finns bara ett tjugotal och ett femtontal stenar kvar, utan synlig ordning. Riksantikvarieämbetets inventerare skrev att både högarna och dösarna har skadats svårt.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 187:1 (dös)",
+          "url": "https://app.raa.se/open/fornsok/lamning/323d7a18-fd4a-4611-8e61-eadc4beba8f0"
+        },
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 187:2 (dös)",
+          "url": "https://app.raa.se/open/fornsok/lamning/f887f22b-7433-48bd-9691-77aa7e5d8bdb"
+        },
+        {
+          "name": "Wikipedia: Dös",
+          "url": "https://sv.wikipedia.org/wiki/D%C3%B6s"
+        }
+      ]
+    },
+    {
+      "id": "kar-stenaldersboplatser",
+      "category": "berattelser",
+      "title": "Stenåldersboplatser i dalen",
+      "lon": 11.618909,
+      "lat": 58.026776,
+      "year": "Stenåldern",
+      "text": "I sluttningarna runt dalen öster om Kärrslätt har man hittat spår av boplatser från stenåldern. I sin doktorsavhandling 1922 förtecknade Arvid Enqvist stenåldersboplatser på Orust och Tjörn, och flera av boplatserna här har hans nummer.\n\nPå den här platsen på Hovlanda hittade inventerare 1974 några avslag av flinta, alltså spill från när man slog redskap. Riksantikvarieämbetet har registrerat ett tjugotal möjliga boplatser inom en dryg kilometer från Kärrslätt.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 328:1 (boplats)",
+          "url": "https://app.raa.se/open/fornsok/lamning/d5e1912c-d9c4-49ef-a43c-3af066266a65"
+        },
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 331:1 (boplats, Enqvist nr 93)",
+          "url": "https://app.raa.se/open/fornsok/lamning/2c68c6fc-3867-460c-a2a3-4e707f1d3cce"
+        },
+        {
+          "name": "LIBRIS: Arvid Enqvist, Stenåldersbebyggelsen på Orust och Tjörn (1922)",
+          "url": "https://libris.kb.se/bib/469470"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "kar-milstolpe",
+      "category": "landmarken",
+      "title": "Kvartsmilstolpen vid Häller",
+      "lon": 11.620191,
+      "lat": 58.020443,
+      "year": "",
+      "text": "Vid vägkanten här står en gammal milstolpe av gnejs, ungefär en och en halv meter hög. På den är ”1/4 M” inhugget, alltså en kvarts mil, och några bokstäver. Stenen står lös och lutar mot bergväggen.\n\nMilstolpar sattes upp längs landsvägarna för att visa avstånden. En gammal svensk mil var nästan 11 kilometer, så en kvarts mil var lite mer än två och en halv kilometer.",
+      "sources": [
+        {
+          "name": "Riksantikvarieämbetet, Stenkyrka 387:1 (milstolpe)",
+          "url": "https://app.raa.se/open/fornsok/lamning/25a42db6-cc17-4d84-b0b4-f98cba285c8e"
+        },
+        {
+          "name": "Wikipedia: Milsten",
+          "url": "https://sv.wikipedia.org/wiki/Milsten"
+        }
+      ]
     }
   ]
 }

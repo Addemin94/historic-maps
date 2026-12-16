@@ -9,6 +9,8 @@
 //!   `MARGIN` px border from its 8 neighbours, so tile edges don't show), and all its children
 //!   (2x2 at the next zoom, 4x4 at the one after) are cut from the result straight away and
 //!   cached. Jobs run one at a time, and a job whose tiles MapLibre no longer wants is skipped.
+//!   While the engine is still starting, a deeper tile waits for it at most `ENGINE_WAIT_MS`
+//!   and is otherwise cut from its parent without the model (as MapLibre would magnify it).
 //!
 //! The network runs as WebGL2 fragment shaders (the widest device support; nothing extra to
 //! download but the ~0.8 MB of weights, and only once the map is zoomed past the native zoom).
@@ -54,8 +56,18 @@ pub fn tile_url(tiles: &str, native_maxzoom: u8, model_url: &str) -> String {
 }
 
 /// Whether this browser has what the engine needs (WebGL2 with float render targets); cheap,
-/// downloads nothing.
+/// downloads nothing, and only asked once.
 pub fn capable() -> bool {
+    thread_local!(static CAPABLE: std::cell::Cell<Option<bool>> = const { std::cell::Cell::new(None) });
+    if let Some(c) = CAPABLE.with(|c| c.get()) {
+        return c;
+    }
+    let c = probe_capable();
+    CAPABLE.with(|cell| cell.set(Some(c)));
+    c
+}
+
+fn probe_capable() -> bool {
     let canvas = web_sys::window()
         .and_then(|w| w.document())
         .and_then(|d| d.create_element("canvas").ok())
@@ -155,9 +167,46 @@ async fn load_tile(url: &str, signal: JsValue) -> Result<JsValue, JsValue> {
         return Err(JsValue::from_str("zoom beyond the upscaled levels"));
     }
     let (px, py) = (req.x >> k, req.y >> k);
-    let levels = parent(&req, px, py, signal).await?;
+    let levels = if STATE.with(|s| s.borrow().engine.is_some()) {
+        parent(&req, px, py, signal).await?
+    } else {
+        // The engine is still starting (the maps use the model before its self-test has
+        // passed, see `main`): wait a moment for it, then show this tile magnified as usual;
+        // the upscale goes on and later requests get it.
+        let job = {
+            let req = Request { template: req.template.clone(), model: req.model.clone(), ..req };
+            future_to_promise(async move { parent(&req, px, py, signal).await.map(JsValue::from) })
+        };
+        let wait = Promise::new(&mut |resolve, _| {
+            let _ = window().set_timeout_with_callback_and_timeout_and_arguments_0(&resolve, ENGINE_WAIT_MS);
+        });
+        match JsFuture::from(Promise::race(&Array::of2(&job, &wait))).await {
+            Ok(v) if v.is_instance_of::<Array>() => v.dyn_into()?,
+            Err(e) if !STATE.with(|s| s.borrow().failed) => return Err(e),
+            _ => return plain_child(&req, k, px, py).await,
+        }
+    };
     let level: Array = levels.get(k - 1).dyn_into()?;
     Ok(level.get(((req.y - (py << k)) << k) + (req.x - (px << k))))
+}
+
+/// How long a deeper tile waits for the engine to start before it is shown without the model.
+const ENGINE_WAIT_MS: i32 = 1500;
+
+/// A tile below the native zoom cut from its native parent without the model: the parent's
+/// pixels, which MapLibre then magnifies as it would the parent itself.
+async fn plain_child(req: &Request, k: u32, px: u32, py: u32) -> Result<JsValue, JsValue> {
+    let parent: ImageBitmap = fetch_bitmap(native_url(&req.template, req.native, px, py)).await?.dyn_into().map_err(|_| JsValue::from_str("no tile"))?;
+    let s = TILE >> k;
+    let (i, j) = ((req.x - (px << k)) as i32, (req.y - (py << k)) as i32);
+    let doc = window().document().ok_or("no document")?;
+    let canvas: HtmlCanvasElement = doc.create_element("canvas")?.dyn_into()?;
+    canvas.set_width(s as u32);
+    canvas.set_height(s as u32);
+    let ctx: web_sys::CanvasRenderingContext2d = canvas.get_context("2d")?.ok_or("no 2d context")?.dyn_into()?;
+    let (s, x, y) = (s as f64, (i * s) as f64, (j * s) as f64);
+    ctx.draw_image_with_image_bitmap_and_sw_and_sh_and_dx_and_dy_and_dw_and_dh(&parent, x, y, s, s, 0.0, 0.0, s, s)?;
+    JsFuture::from(window().create_image_bitmap_with_html_canvas_element(&canvas)?).await
 }
 
 /// One upscaling job: resolves to the parent tile's children (see `Engine::children`).
@@ -175,6 +224,8 @@ struct State {
     /// The last job queued; the next one starts after it.
     tail: Option<Promise>,
     engine: Option<Rc<Engine>>,
+    /// The engine being set up (the self-test and the first tiles may both ask for it).
+    loading: Option<Promise>,
     /// The model failed to load, WebGL2 isn't usable or the self-test failed.
     failed: bool,
 }
@@ -274,6 +325,21 @@ async fn engine(model: &str) -> Option<Rc<Engine>> {
     if STATE.with(|s| s.borrow().failed) {
         return None;
     }
+    // Set up once: later callers wait for the first one.
+    if let Some(p) = STATE.with(|s| s.borrow().loading.clone()) {
+        let _ = JsFuture::from(p).await;
+        return STATE.with(|s| s.borrow().engine.clone());
+    }
+    let (done, resolve) = {
+        let mut resolve = None;
+        let p = Promise::new(&mut |r, _| resolve = Some(r));
+        (p, resolve.expect("called synchronously"))
+    };
+    STATE.with(|s| s.borrow_mut().loading = Some(done));
+    let finish = move || {
+        STATE.with(|s| s.borrow_mut().loading = None);
+        let _ = resolve.call0(&JsValue::NULL);
+    };
     let r = async {
         let (e, test) = Engine::load(model, Options::default()).await?;
         e.self_test(&test).await?;
@@ -283,11 +349,13 @@ async fn engine(model: &str) -> Option<Rc<Engine>> {
         Ok(e) => {
             let e = Rc::new(e);
             STATE.with(|s| s.borrow_mut().engine = Some(e.clone()));
+            finish();
             Some(e)
         }
         Err(err) => {
             web_sys::console::warn_2(&"AI upscaling unavailable, showing the maps without it:".into(), &err);
             STATE.with(|s| s.borrow_mut().failed = true);
+            finish();
             ON_UNAVAILABLE.with(|c| c.borrow().as_ref().map(|f| f()));
             None
         }

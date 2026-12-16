@@ -157,12 +157,19 @@ pub struct MapView {
     /// Max zoom of the photo raster layers shown (mosaic, stitched), i.e. where magnification starts.
     mosaic_maxzoom: Cell<Option<u8>>,
     stitched_maxzoom: Cell<Option<u8>>,
+    /// The stitched layer shown, so setting the same one again doesn't reload its tiles.
+    stitched: RefCell<Option<StitchedLayer>>,
     /// Photo layers currently drawn nearest-neighbour (for the Lanczos pass).
     nearest: Cell<bool>,
     overlay_visible: Cell<bool>,
     compare_box: Option<web_sys::HtmlElement>,
     /// Basemap-only map shown right of the comparison divider.
     compare: RefCell<Option<(String, Map)>>,
+}
+
+/// A handle of its own on the same map (the extern type has no `Clone`).
+fn own(map: &Map) -> Map {
+    map.unchecked_ref::<JsValue>().clone().unchecked_into()
 }
 
 fn layer_id(photo_id: &str) -> String {
@@ -357,9 +364,27 @@ pub fn static_attribution(b: Basemap) -> Option<String> {
     STATIC_ORTHO.with(|s| s.borrow().get(b.key()).map(|t| t.attribution.clone()))
 }
 
+/// Adds `layer` (the 1929–35 map or another stitched map) to a style, on top.
+fn add_stitched(style: &mut Value, s: &StitchedLayer, opacity: f64) {
+    style["sources"][STITCHED] = json!({
+        "type": "raster", "tiles": [s.url], "tileSize": 256,
+        "bounds": s.bounds, "minzoom": s.minzoom, "maxzoom": s.maxzoom,
+        "attribution": s.attribution.clone().unwrap_or_default()
+    });
+    if let Some(layers) = style["layers"].as_array_mut() {
+        layers.push(json!({ "id": STITCHED, "type": "raster", "source": STITCHED,
+            "paint": { "raster-opacity": opacity, "raster-fade-duration": 0, "raster-resampling": "linear" } }));
+    }
+}
+
 impl MapView {
-    pub fn new(container: &str, center: [f64; 2], zoom: f64) -> Self {
-        let style = base_style(Some(Basemap::Osm));
+    /// Starts with what the left side shows (`basemap` and `stitched`), so the first frame
+    /// already draws the final layers.
+    pub fn new(container: &str, center: [f64; 2], zoom: f64, basemap: Option<Basemap>, stitched: Option<&StitchedLayer>) -> Self {
+        let mut style = base_style(basemap);
+        if let Some(s) = stitched {
+            add_stitched(&mut style, s, 1.0);
+        }
         let map = Map::new(&js(&json!({
             "container": container,
             "style": style,
@@ -368,8 +393,9 @@ impl MapView {
             "maxPitch": 80,
             // Keeps zoom/lat/lon in the URL (#z/lat/lon) so a view can be shared or reloaded.
             "hash": true,
-            // The sharpening pass copies the canvas after each frame.
-            "preserveDrawingBuffer": true,
+            // The sharpening pass copies the canvas in the 'render' event, while the frame is
+            // still in the drawing buffer, so it needn't be kept (which costs a copy per frame).
+            "preserveDrawingBuffer": false,
             // Credits are drawn by the page, for both sides of the comparison.
             "attributionControl": false,
             // Right-click shows the spot's coordinates (`coords`) instead of turning the map.
@@ -397,7 +423,8 @@ impl MapView {
             sharpen: Cell::new((false, 1.0, 0.0)),
             upscale: Cell::new(false),
             mosaic_maxzoom: Cell::new(None),
-            stitched_maxzoom: Cell::new(None),
+            stitched_maxzoom: Cell::new(stitched.map(|l| l.maxzoom)),
+            stitched: RefCell::new(stitched.cloned()),
             nearest: Cell::new(false),
             overlay_visible: Cell::new(false),
             compare_box,
@@ -428,14 +455,7 @@ impl MapView {
             None => {
                 let mut style = base_style(base);
                 if let Some(s) = stitched {
-                    style["sources"][STITCHED] = json!({
-                        "type": "raster", "tiles": [s.url], "tileSize": 256,
-                        "bounds": s.bounds, "minzoom": s.minzoom, "maxzoom": s.maxzoom,
-                        "attribution": s.attribution.clone().unwrap_or_default()
-                    });
-                    if let Some(layers) = style["layers"].as_array_mut() {
-                        layers.push(json!({ "id": STITCHED, "type": "raster", "source": STITCHED, "paint": { "raster-fade-duration": 0 } }));
-                    }
+                    add_stitched(&mut style, s, 1.0);
                 }
                 let opts = js(&json!({ "style": style, "interactive": false, "attributionControl": false, "fadeDuration": 0 }));
                 let _ = js_sys::Reflect::set(&opts, &"container".into(), el);
@@ -461,6 +481,50 @@ impl MapView {
                 "bearing": self.map.get_bearing(),
                 "pitch": self.map.get_pitch()
             })));
+        }
+    }
+
+    /// Calls `f` once both maps (or the one, without the comparison) have drawn everything
+    /// they show for the first time.
+    pub fn when_drawn(&self, f: impl FnOnce() + 'static) {
+        let maps: Vec<Map> = std::iter::once(own(&self.map)).chain(self.compare.borrow().as_ref().map(|(_, m)| own(m))).collect();
+        let left = Rc::new(Cell::new(maps.len()));
+        let f = Rc::new(RefCell::new(Some(f)));
+        for m in &maps {
+            let (left, f) = (left.clone(), f.clone());
+            let c = Closure::<dyn FnMut(JsValue)>::once(move |_: JsValue| {
+                left.set(left.get() - 1);
+                if left.get() == 0
+                    && let Some(f) = f.borrow_mut().take()
+                {
+                    f();
+                }
+            });
+            m.once("idle", c.as_ref().unchecked_ref());
+            c.forget();
+        }
+    }
+
+    /// Calls `f(done, asked)` whenever a tile of either map is asked for, has loaded, failed
+    /// or was dropped: the tiles of the first view, for the loading bar.
+    pub fn on_tiles(&self, f: impl Fn(u32, u32) + 'static) {
+        let maps: Vec<Map> = std::iter::once(own(&self.map)).chain(self.compare.borrow().as_ref().map(|(_, m)| own(m))).collect();
+        let counts = Rc::new(Cell::new((0u32, 0u32)));
+        let f = Rc::new(f);
+        for m in &maps {
+            for (event, asked) in [("dataloading", true), ("sourcedata", false), ("dataabort", false), ("error", false)] {
+                let (counts, f) = (counts.clone(), f.clone());
+                let c = Closure::<dyn FnMut(JsValue)>::new(move |e: JsValue| {
+                    if js_sys::Reflect::get(&e, &"tile".into()).is_ok_and(|t| t.is_object()) {
+                        let (done, n) = counts.get();
+                        let next = if asked { (done, n + 1) } else { (done + 1, n) };
+                        counts.set(next);
+                        f(next.0, next.1);
+                    }
+                });
+                m.on(event, c.as_ref().unchecked_ref());
+                c.forget();
+            }
         }
     }
 
@@ -633,6 +697,13 @@ impl MapView {
 
     /// Replaces the stitched layer, keeping it under the individual photos and outlines.
     pub fn set_stitched(&self, layer: Option<&StitchedLayer>, opacity: f64) {
+        if self.stitched.borrow().as_ref() == layer {
+            if layer.is_some() {
+                self.map.set_paint_property(STITCHED, "raster-opacity", &opacity.into());
+            }
+            return;
+        }
+        *self.stitched.borrow_mut() = layer.cloned();
         if self.map.get_source(STITCHED).is_some() {
             self.map.remove_layer(STITCHED);
             self.map.remove_source(STITCHED);

@@ -20,5 +20,5 @@ web-sys = { version = "0.3", features = [
     "Window", "Location", "KeyboardEvent", "HtmlElement", "Document", "Element", "CssStyleDeclaration", "Storage", "VisualViewport", "EventTarget",
     "HtmlCanvasElement", "WebGlRenderingContext", "WebGlProgram", "WebGlShader", "WebGlTexture", "WebGlBuffer",
     "WebGlUniformLocation", "WebGlFramebuffer",
-    "WebGl2RenderingContext", "WebGlSync", "ImageBitmap", "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion", "ImageData", "WebGlQuery", "WebGlVertexArrayObject", "Response", "Blob", "Performance",
+    "WebGl2RenderingContext", "WebGlSync", "ImageBitmap", "ImageBitmapOptions", "PremultiplyAlpha", "ColorSpaceConversion", "ImageData", "CanvasRenderingContext2d", "WebGlQuery", "WebGlVertexArrayObject", "Response", "Blob", "Performance",
 ] }

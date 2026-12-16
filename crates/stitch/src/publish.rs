@@ -10,7 +10,8 @@
 //!   as they are;
 //! - `models/sr.srw`: the browser upscaler (`tools/sr`) for areas whose tiles end at z15;
 //! - `maps.json` listing the layers, and `.nojekyll`;
-//! - `pois.json` and `pois/`: the points of interest (see `pois`).
+//! - `pois.json` and `pois/`: the points of interest (see `pois`);
+//! - `places/`: the place search index for the first area (see `places`).
 
 use anyhow::{Context, Result, bail};
 use engine::stitch::StitchPhoto;
@@ -83,6 +84,9 @@ pub struct PublishArgs {
     /// Leave the browser upscaler out.
     #[arg(long)]
     no_upscale: bool,
+    /// Leave the place search index (`places/`) as it is.
+    #[arg(long)]
+    no_places: bool,
 }
 
 /// The browser upscaler was trained on z15 tiles (their resolution, tone and sharpening) and
@@ -685,6 +689,9 @@ pub async fn publish(cache: &Path, args: &PublishArgs) -> Result<()> {
     std::fs::write(args.out.join("maps.json"), serde_json::to_vec_pretty(&json!({ "maps": maps }))?)?;
     std::fs::write(args.out.join(".nojekyll"), b"")?;
     crate::pois::publish(&crate::pois::PoisArgs::into_site(&args.out)).await?;
+    if let (false, Some(area)) = (args.no_places, args.areas.first()) {
+        crate::places::publish(cache, &crate::places::PlacesArgs::into_site(&args.out, area, args.bykartor.clone())).await?;
+    }
 
     let mut total = 0;
     for entry in std::fs::read_dir(args.out.join("maps"))?.flatten() {

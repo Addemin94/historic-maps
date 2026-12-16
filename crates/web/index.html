@@ -4,13 +4,58 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Historiska flygbilder</title>
-    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <!-- Not render-blocking (the "print" trick), so a slow unpkg never delays the loading screen;
+         it is in long before the map has drawn and the loading screen goes. -->
+    <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" media="print" onload="this.media='all'" />
     <link rel="stylesheet" href="style.css" />
-    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <!-- Fetched while MapLibre loads, instead of one after the other. -->
+    <link rel="preload" href="web_bg.wasm" as="fetch" type="application/wasm" crossorigin />
+    <link rel="preload" href="maps.json" as="fetch" crossorigin />
+    <link rel="preload" href="pois.json" as="fetch" crossorigin />
+    <!-- Deferred so the loading screen shows at once; it still runs before the app (below). -->
+    <script defer id="maplibre-js" src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script type="module">
         import init from "./web.js";
         init();
     </script>
 </head>
-<body></body>
+<body>
+    <!-- Shown until the maps have drawn (the app fades it out). -->
+    <div id="map-loader" class="map-loader" role="status" aria-live="polite">
+        <svg class="map-loader-icon" viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" fill="#fff" stroke="#8a9aa8" stroke-width="3" />
+            <path d="M32 8v6M32 50v6M8 32h6M50 32h6" stroke="#8a9aa8" stroke-width="3" stroke-linecap="round" />
+            <path d="M32 15l6 17H26z" fill="#c0603f" />
+            <path d="M32 49l-6-17h12z" fill="#8a9aa8" />
+            <circle cx="32" cy="32" r="3" fill="#fff" stroke="#5f6f7d" stroke-width="2" />
+        </svg>
+        <p>Laddar kartan…</p>
+        <div class="map-loader-bar"><div class="map-loader-fill"></div></div>
+        <p class="map-loader-step">Startar…</p>
+    </div>
+    <script>
+        // The loading bar: `hmProgress(0..1, step text)` from here and from the app (main.rs).
+        // It only moves forward, easing towards the latest value.
+        (() => {
+            const fill = document.querySelector(".map-loader-fill");
+            const step = document.querySelector(".map-loader-step");
+            let shown = 0, target = 0, frame = 0;
+            const tick = () => {
+                shown += Math.max((target - shown) * 0.12, 0.002);
+                if (shown > target) shown = target;
+                fill.style.width = (shown * 100).toFixed(1) + "%";
+                frame = shown < target ? requestAnimationFrame(tick) : 0;
+            };
+            window.hmProgress = (value, text) => {
+                if (value > target) {
+                    target = Math.min(value, 1);
+                    if (!frame) frame = requestAnimationFrame(tick);
+                }
+                if (text) step.textContent = text;
+            };
+            hmProgress(0.05);
+            document.getElementById("maplibre-js").addEventListener("load", () => hmProgress(0.15));
+        })();
+    </script>
+</body>
 </html>

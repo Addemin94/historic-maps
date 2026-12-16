@@ -123,9 +123,48 @@ canvas.sharpen-overlay {
     display: none;
 }
 
+/* ---- Loading screen (index.html), until the maps have drawn. Above the map, the pins and
+   everything else on the page, except the help that opens on a first visit. ---- */
+.map-loader {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: #f3f0e8;
+    color: #4a4f57;
+    font: 20px/1.4 system-ui, sans-serif;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+    /* Never in the way, even if the maps take long. */
+    pointer-events: none;
+}
+.map-loader p { margin: 0; letter-spacing: 0.02em; }
+.map-loader-icon { width: 76px; height: 76px; animation: map-loader-pulse 1.8s ease-in-out infinite alternate; }
+.map-loader.done { opacity: 0; visibility: hidden; }
+.map-loader-bar {
+    width: min(320px, 70vw);
+    height: 12px;
+    border-radius: 6px;
+    background: #ded8ca;
+    overflow: hidden;
+}
+.map-loader-fill { width: 0; height: 100%; border-radius: 6px; background: var(--accent); }
+.map-loader .map-loader-step { margin-top: -4px; font-size: 16px; color: #6b707a; }
+@keyframes map-loader-pulse {
+    from { transform: scale(0.94) rotate(-8deg); opacity: 0.7; }
+    to { transform: scale(1.04) rotate(8deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .map-loader-icon { animation: none; }
+}
+
 /* Side-by-side comparison (mapview.rs puts .compare-map inside the map, above the photos). */
 .panel { z-index: 10; }
-.compare-map { position: absolute; inset: 0; pointer-events: none; display: none; }
+/* Opaque, so the main map never shows through on the right (e.g. while this one loads). */
+.compare-map { position: absolute; inset: 0; pointer-events: none; display: none; background: #111; }
 .compare-divider {
     position: fixed;
     top: 0;
@@ -367,21 +406,35 @@ canvas.sharpen-overlay {
 }
 .search-msg { margin: 2px 4px; font-size: 17px; color: #fff; }
 .search-msg:empty { display: none; }
+.search-list { display: flex; flex-direction: column; gap: 4px; margin: 0; padding: 0; list-style: none; }
 .search-hit {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
     min-height: 48px;
+    box-sizing: border-box;
     padding: 8px 12px;
-    font-size: 18px;
-    text-align: left;
+    font-size: 19px;
+    line-height: 1.3;
     color: #fff;
     background: #2a2d33;
-    border: 1px solid var(--line);
+    border: 2px solid var(--line);
     border-radius: 8px;
+    cursor: pointer;
+    user-select: none;
 }
-.search-hit:hover { border-color: var(--accent); }
+.search-hit:hover { border-color: rgba(255, 210, 63, 0.6); }
+.search-hit.active { border-color: var(--accent); background: #3a3524; }
+.search-name { font-weight: 600; overflow-wrap: anywhere; }
+.search-kind { font-size: 16px; color: #c8ccd4; }
+.search-coords .search-name { font-weight: 700; color: var(--accent); }
 /* Make room: the pickers shrink a little when the search sits between them. */
 @media (max-width: 1100px) {
     .search { top: auto; bottom: 100px; }
     .hint { bottom: 170px; }
+    /* Docked low: the suggestions open upwards, so the box itself stays put. */
+    .search-results { order: -1; max-height: calc(100vh - 220px); overflow-y: auto; }
 }
 @media (max-width: 600px) {
     .search { bottom: 92px; }
@@ -448,7 +501,8 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 @media (max-width: 600px) {
     .search { top: 10px; bottom: auto; left: 10px; right: 10px; width: auto; transform: none; }
     .search-input, .search-button { min-height: 48px; font-size: 18px; }
-    .search-results { max-height: 55vh; overflow-y: auto; }
+    .search-results { order: 0; max-height: 55vh; overflow-y: auto; }
+    .search-hit { font-size: 18px; }
     .pick, .pick-right { top: 70px; width: calc(50% - 15px); max-width: none; }
     .pick-left { left: 10px; }
     .pick-right { left: auto; right: 10px; }
@@ -588,6 +642,10 @@ html, body { overflow: hidden; overscroll-behavior: none; }
     background: var(--poi-color);
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
     cursor: pointer;
+    /* Half see-through so the map shows past them; solid when pointed at. (A filter, since
+       MapLibre sets the markers' own opacity.) */
+    filter: opacity(0.6);
+    transition: filter 0.15s;
 }
 .poi-pin { width: 46px; height: 46px; padding: 8px; }
 .poi-pin svg { display: block; width: 100%; height: 100%; }
@@ -601,6 +659,7 @@ html, body { overflow: hidden; overscroll-behavior: none; }
 }
 /* MapLibre positions markers with `transform`, so hover changes only the colour. */
 .poi-pin:hover, .poi-cluster:hover { filter: brightness(1.15); border-color: var(--accent); }
+.poi-pin:focus-visible, .poi-cluster:focus-visible { filter: none; }
 .poi-pin:focus-visible, .poi-cluster:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 .cog-button {

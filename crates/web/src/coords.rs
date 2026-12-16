@@ -25,6 +25,8 @@ thread_local! {
     static SPOT: Cell<Option<(f64, f64)>> = const { Cell::new(None) };
     /// Counts the boxes opened, so a late `add_action` doesn't land in a newer box.
     static SHOWN: Cell<u32> = const { Cell::new(0) };
+    /// What `attach` was given, for `show_at`.
+    static ON_SHOW: RefCell<Option<OnShow>> = const { RefCell::new(None) };
 }
 
 /// Called with each new box (its number for `add_action`, the screen x and the lon/lat), so
@@ -48,6 +50,7 @@ fn at(ev: &JsValue) -> At {
 
 /// Hooks the coordinates box up to the map.
 pub fn attach(map: &Map, on_show: OnShow) {
+    ON_SHOW.set(Some(on_show.clone()));
     let on = |event: &str, f: Box<dyn FnMut(JsValue) + 'static>| {
         let c = Closure::wrap(f);
         map.on(event, c.as_ref().unchecked_ref());
@@ -91,6 +94,16 @@ pub fn attach(map: &Map, on_show: OnShow) {
     });
     let _ = window().unwrap().add_event_listener_with_callback("keydown", c.as_ref().unchecked_ref());
     c.forget();
+}
+
+/// Shows the box for a lon/lat on the map (e.g. found by the place search), as if it had
+/// been right-clicked there. Call it once the map has stopped moving: moving closes it.
+pub fn show_at(map: &Map, lon: f64, lat: f64) {
+    let Some(on_show) = ON_SHOW.with_borrow(Clone::clone) else { return };
+    let Ok(project) = js_sys::Reflect::get(map, &"project".into()).and_then(|f| f.dyn_into::<js_sys::Function>()) else { return };
+    let Ok(point) = project.call1(map, &js_sys::Array::of2(&lon.into(), &lat.into())) else { return };
+    let get = |k: &str| js_sys::Reflect::get(&point, &k.into()).ok().and_then(|v| v.as_f64()).unwrap_or(0.0);
+    show(At { x: get("x"), y: get("y"), lon, lat }, &on_show);
 }
 
 fn cancel_hold() {

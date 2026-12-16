@@ -5,6 +5,7 @@ mod maplibre;
 mod mapview;
 mod pois;
 mod remember;
+mod search;
 mod sharpen;
 
 use common::{Fit, Photo, sweref};
@@ -287,7 +288,10 @@ async fn load_site_config(st: State) -> bool {
                 upscale: m.upscale.map(|u| {
                     aisr::register();
                     // If it stops working in this browser, the maps go back to plain zoom.
-                    aisr::on_unavailable(move || st.ai_ok.set(false));
+                    aisr::on_unavailable(move || {
+                        st.ai_ok.set(false);
+                        st.ai_failed.set(true);
+                    });
                     Upscale { model: site_url(&u.model), ..u }
                 }),
                 is_map: m.kind.as_deref() == Some("map"),
@@ -319,7 +323,8 @@ async fn load_site_config(st: State) -> bool {
     if let Some(a) = areas.iter().find(|a| !a.is_map).or(areas.first()) {
         st.left.set(format!("s:{}", a.name));
     }
-    if let Some(a) = areas.iter().find(|a| a.is_map) {
+    // (A map covering the whole area, not one drawn over another, such as the village maps.)
+    if let Some(a) = areas.iter().find(|a| a.is_map && a.underlay.is_none()).or_else(|| areas.iter().find(|a| a.is_map)) {
         st.right.set(format!("s:{}", a.name));
     }
     let offered = |key: &str| match key.strip_prefix("s:") {
@@ -415,7 +420,8 @@ fn credit(st: State, key: &str) -> (String, &'static str) {
 }
 
 /// One credits line for whatever both sides show (CC BY needs the orthophotos credited
-/// whenever they are visible). OpenStreetMap is always credited: the place search uses it.
+/// whenever they are visible). OpenStreetMap is always credited: the place search's names
+/// and addresses come from it.
 fn credits(st: State) -> impl IntoView {
     move || {
         let mut keys = vec![st.left.get()];
@@ -592,6 +598,10 @@ struct State {
     ortho_failed: RwSignal<std::collections::HashSet<String>>,
     /// AI upscaling passed its self-test in this browser (see `aisr`).
     ai_ok: RwSignal<bool>,
+    /// AI upscaling turned out not to work here. Until then the maps use it from the start
+    /// (if chosen), so they don't reload when the self-test passes: tiles up to the native
+    /// zoom are the same either way, and deeper ones wait for the engine.
+    ai_failed: RwSignal<bool>,
     /// The user's choice for AI upscaling ("Skarpare bild"), remembered in the browser.
     ai_on: RwSignal<bool>,
     /// What each side shows: a source key ("s:<area>" for a stitched map, else a basemap key).
@@ -601,10 +611,6 @@ struct State {
     advanced: RwSignal<bool>,
     /// Running as the published static site (no server API).
     published: RwSignal<bool>,
-    /// Place search: what was typed, the hits to choose from, and a message.
-    search_text: RwSignal<String>,
-    search_hits: RwSignal<Vec<Place>>,
-    search_msg: RwSignal<String>,
     /// Photo viewer: the photos covering a clicked point and which one is shown.
     modal: RwSignal<Option<(Vec<PhotoAt>, usize)>>,
     /// Side-by-side comparison: `left` left of the divider, `right` right of it.
@@ -646,14 +652,12 @@ impl State {
             ortho_available: RwSignal::new(false),
             ortho_failed: RwSignal::new(Default::default()),
             ai_ok: RwSignal::new(false),
+            ai_failed: RwSignal::new(false),
             ai_on: RwSignal::new(ai_choice()),
             left: RwSignal::new(String::new()),
             right: RwSignal::new(Basemap::Satellite.key().to_string()),
             advanced: RwSignal::new(false),
             published: RwSignal::new(false),
-            search_text: RwSignal::new(String::new()),
-            search_hits: RwSignal::new(Vec::new()),
-            search_msg: RwSignal::new(String::new()),
             modal: RwSignal::new(None),
             compare: RwSignal::new(remember::compare()),
             compare_x: RwSignal::new(remember::split()),
@@ -820,7 +824,11 @@ fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
         }
     });
     let (center, zoom) = remember::start_view().unwrap_or((START, START_ZOOM));
-    let mv = Rc::new(MapView::new("map", center, zoom));
+    // The left side's maps are known by now (maps.json and the remembered choice), so the
+    // map starts with them rather than drawing a default first.
+    let left = st.left.get_untracked();
+    let (basemap, stitched) = if left.is_empty() { (Some(Basemap::Osm), None) } else { untrack(|| side_layers(st, &left)) };
+    let mv = Rc::new(MapView::new("map", center, zoom, basemap, stitched.as_ref()));
     // When an orthophoto year is picked on either side, check that it still answers.
     let probed = StoredValue::new(std::collections::HashSet::<String>::new());
     let m = mv.clone();
@@ -844,6 +852,7 @@ fn setup_map(st: State, loaded: RwSignal<bool>) -> Rc<MapView> {
 
     let m = mv.clone();
     on("load", Box::new(move |_| {
+        loader_progress(0.5, None);
         m.init_layers();
         st.zoom.set(m.map.get_zoom());
         st.lat.set(m.map.get_center().lat());
@@ -889,9 +898,21 @@ fn underlay(st: State, key: &str) -> Option<Basemap> {
     st.areas.with(|areas| areas.iter().find(|a| a.name == name)?.underlay.as_deref().map(Basemap::from_key))
 }
 
-/// `ai`: upscale past the native zoom where the map has a model (AI is supported and on).
+/// What a side showing `key` draws: the basemap and the stitched map (if any).
+fn side_layers(st: State, key: &str) -> (Option<Basemap>, Option<StitchedLayer>) {
+    let ai = st.ai_on.get() && !st.ai_failed.get();
+    match key.strip_prefix("s:") {
+        Some(name) => (underlay(st, key), st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(|a| stitched_layer(a, ai)))),
+        None => (Some(Basemap::from_key(key)), None),
+    }
+}
+
+/// `ai`: upscale past the native zoom where the map has a model (AI is chosen, the browser
+/// can do it and it hasn't failed).
 fn stitched_layer(a: &StitchedArea, ai: bool) -> StitchedLayer {
-    if let (true, Some(tiles), Some(u)) = (ai, &a.tiles, &a.upscale) {
+    if let (true, Some(tiles), Some(u)) = (ai, &a.tiles, &a.upscale)
+        && aisr::capable()
+    {
         return StitchedLayer {
             url: aisr::tile_url(tiles, a.meta.maxzoom, &u.model),
             bounds: a.meta.bounds,
@@ -924,62 +945,6 @@ fn step_modal(st: State, dir: i64) {
     });
 }
 
-/// The photo viewer: the Lantmäteriet photo behind a clicked point, with the point marked.
-/// A place found by the search.
-#[derive(Clone, serde::Deserialize)]
-struct Place {
-    display_name: String,
-    /// south, north, west, east (as strings).
-    boundingbox: [String; 4],
-}
-
-impl Place {
-    /// "Hönö, Öckerö kommun" from the long display name.
-    fn short_name(&self) -> String {
-        self.display_name.split(", ").take(3).collect::<Vec<_>>().join(", ")
-    }
-
-    fn bounds(&self) -> Option<[f64; 4]> {
-        let v: Vec<f64> = self.boundingbox.iter().filter_map(|s| s.parse().ok()).collect();
-        (v.len() == 4).then(|| [v[2], v[0], v[3], v[1]])
-    }
-}
-
-/// Searches Swedish place names with OpenStreetMap's Nominatim (works from any site, no key;
-/// its usage policy asks for searches on demand, not on every keystroke). Västra Götaland first.
-async fn search_place(st: State, go: impl Fn(&Place) + 'static) {
-    let q = st.search_text.get_untracked().trim().to_string();
-    if q.is_empty() {
-        return;
-    }
-    st.search_msg.set("Söker…".into());
-    st.search_hits.set(Vec::new());
-    let url = format!(
-        "https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=se&accept-language=sv&limit=6&viewbox=10.9,59.3,14.9,57.1&q={}",
-        js_sys::encode_uri_component(&q)
-    );
-    match gloo_net::http::Request::get(&url).send().await {
-        Ok(r) if r.ok() => match r.json::<Vec<Place>>().await.map(|mut places| {
-            // Same name twice (e.g. an island and its village) would only confuse; keep the first.
-            let mut seen = std::collections::HashSet::new();
-            places.retain(|p| seen.insert(p.short_name()));
-            places
-        }) {
-            Ok(places) if places.is_empty() => st.search_msg.set(format!("Hittade inget som heter \"{q}\".")),
-            Ok(places) if places.len() == 1 => {
-                st.search_msg.set(String::new());
-                go(&places[0]);
-            }
-            Ok(places) => {
-                st.search_msg.set("Välj en plats:".into());
-                st.search_hits.set(places);
-            }
-            Err(_) => st.search_msg.set("Sökningen misslyckades.".into()),
-        },
-        _ => st.search_msg.set("Sökningen misslyckades. Försök igen.".into()),
-    }
-}
-
 const AI_KEY: &str = "ai-upscale";
 
 /// The remembered "Skarpare bild (AI)" choice; on unless switched off before.
@@ -1003,6 +968,35 @@ fn shown_upscale_model(st: State) -> Option<String> {
             areas.iter().find(|a| a.name == name).and_then(|a| a.upscale.as_ref()).map(|u| u.model.clone())
         })
     })
+}
+
+/// The loading screen (in index.html) goes at the latest after this, whatever is still loading.
+const LOADER_MAX: std::time::Duration = std::time::Duration::from_secs(8);
+
+/// Moves the loading bar (index.html's `hmProgress`) on to `value` (0..1), with a new step text.
+fn loader_progress(value: f64, text: Option<&str>) {
+    let Ok(f) = js_sys::Reflect::get(&window(), &"hmProgress".into()) else { return };
+    if let Some(f) = f.dyn_ref::<js_sys::Function>() {
+        let text = text.map_or(wasm_bindgen::JsValue::UNDEFINED, Into::into);
+        let _ = f.call2(&wasm_bindgen::JsValue::NULL, &value.into(), &text);
+    }
+}
+
+/// Fills the loading bar, then fades out the loading screen and removes it.
+fn hide_loader() {
+    let Some(el) = document().get_element_by_id("map-loader") else { return };
+    if el.class_name().contains("done") {
+        return;
+    }
+    loader_progress(1.0, Some("Klar"));
+    el.set_class_name("map-loader filled");
+    set_timeout(
+        move || {
+            el.set_class_name("map-loader done");
+            set_timeout(move || el.remove(), std::time::Duration::from_millis(700));
+        },
+        std::time::Duration::from_millis(300),
+    );
 }
 
 const HELP_SEEN_KEY: &str = "help-seen";
@@ -1042,8 +1036,12 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
                         </section>
                         <section>
                             <h3>"📍 Sök en plats"</h3>
-                            <p>"Skriv ett ortnamn i sökrutan, till exempel "<i>"Hönö"</i>", och tryck på "<b>"Sök"</b>
-                               " (eller Enter). Kartan flyttar sig dit. Finns flera platser med samma namn får du välja i en lista."</p>
+                            <p>"Skriv ett ortnamn, en adress eller namnet på en ö, vik eller udde i sökrutan, till exempel "<i>"Hönö"</i>
+                               ". Medan du skriver visas förslag under rutan – tryck på det du menar, så flyttar sig kartan dit. "
+                               "Du kan också trycka på "<b>"Sök"</b>" (eller Enter) för att gå till det första förslaget. "
+                               "Sökningen hittar platser inom kartan från 1929–35."</p>
+                            <p>"Du kan också skriva koordinater, till exempel "<i>"57.69427, 11.64639"</i>" eller "<i>"N 6399619, E 300133"</i>
+                               ". När du klickar i den tomma sökrutan visas det du sökt efter senast."</p>
                             <p>"Vill du veta koordinaterna för en plats? Högerklicka där (eller håll fingret stilla på kartan en stund). "
                                "Tryck på "<b>"Kopiera"</b>" för att kopiera dem."</p>
                         </section>
@@ -1101,6 +1099,7 @@ fn help_modal(open: RwSignal<bool>) -> impl IntoView {
     }
 }
 
+/// The photo viewer: the Lantmäteriet photo behind a clicked point, with the point marked.
 fn photo_modal(st: State) -> impl IntoView {
     move || {
         st.modal.get().map(|(photos, i)| {
@@ -1159,6 +1158,8 @@ fn photo_modal(st: State) -> impl IntoView {
 
 #[component]
 fn App() -> impl IntoView {
+    // The app runs: the loading bar's first steps (page, MapLibre) are behind it.
+    loader_progress(0.3, Some("Läser in kartorna…"));
     let st = State::new();
     let map: StoredValue<Option<Rc<MapView>>, LocalStorage> = StoredValue::new_local(None);
     let loaded = RwSignal::new(false);
@@ -1181,6 +1182,7 @@ fn App() -> impl IntoView {
             }
         }
         config_ready.set(true);
+        loader_progress(0.4, None);
     });
 
     // Remember the maps and the divider for the next visit (once the published site's own
@@ -1198,6 +1200,22 @@ fn App() -> impl IntoView {
         if config_ready.get() && map.with_value(Option::is_none) {
             map.set_value(Some(setup_map(st, loaded)));
             map.with_value(|m| m.as_ref().map(|m| pois.attach(&m.map)));
+            // The comparison map starts together with the main map, and the loading screen
+            // stays until both have drawn their tiles.
+            map.with_value(|m| {
+                let Some(m) = m else { return };
+                let (base, stitched) = untrack(|| side_layers(st, &st.right.get_untracked()));
+                m.set_compare(st.compare.get_untracked(), base, stitched.as_ref(), st.compare_x.get_untracked());
+                m.when_drawn(hide_loader);
+                // Up to half the bar is the start; the rest follows the first view's tiles.
+                loader_progress(0.45, Some("Hämtar kartbilder…"));
+                m.on_tiles(|done, asked| {
+                    if asked > 0 && document().get_element_by_id("map-loader").is_some_and(|el| el.class_name() == "map-loader") {
+                        loader_progress(0.5 + 0.47 * (done as f64 / asked as f64).min(1.0), None);
+                    }
+                });
+            });
+            set_timeout(hide_loader, LOADER_MAX);
             // Phones: when the keyboard or browser bars come and go the visible area changes;
             // undo any page scroll and fit the maps again so no gray area is left behind.
             let refit = Closure::<dyn Fn()>::new(move || {
@@ -1251,7 +1269,7 @@ fn App() -> impl IntoView {
     });
 
     Effect::new(move |_| {
-        let ai = st.ai_ok.get() && st.ai_on.get();
+        let ai = st.ai_on.get() && !st.ai_failed.get();
         let layer = st.stitched_area().as_ref().map(|a| stitched_layer(a, ai));
         if loaded.get() {
             map.with_value(|m| m.as_ref().map(|m| m.set_stitched(layer.as_ref(), st.opacity.get_untracked())));
@@ -1279,11 +1297,7 @@ fn App() -> impl IntoView {
     // The right side is the comparison map.
     Effect::new(move |_| {
         let (on, right, x) = (st.compare.get(), st.right.get(), st.compare_x.get());
-        let ai = st.ai_ok.get() && st.ai_on.get();
-        let (base, stitched) = match right.strip_prefix("s:") {
-            Some(name) => (underlay(st, &right), st.areas.with(|areas| areas.iter().find(|a| a.name == name).map(|a| stitched_layer(a, ai)))),
-            None => (Some(Basemap::from_key(&right)), None),
-        };
+        let (base, stitched) = side_layers(st, &right);
         if loaded.get() {
             map.with_value(|m| m.as_ref().map(|m| m.set_compare(on, base, stitched.as_ref(), x)));
         }
@@ -1299,7 +1313,11 @@ fn App() -> impl IntoView {
         ai_checked.set_value(true);
         spawn_local(async move {
             aisr::idle().await;
-            st.ai_ok.set(aisr::check(&model).await);
+            let ok = aisr::check(&model).await;
+            st.ai_ok.set(ok);
+            if !ok {
+                st.ai_failed.set(true);
+            }
         });
     });
 
@@ -1424,40 +1442,7 @@ fn App() -> impl IntoView {
 
         // The simple view: one big map picker per side and one button.
         // Place search, top centre.
-        {
-            let go = move |p: &Place| {
-                if let Some(b) = p.bounds() {
-                    map.with_value(|m| m.as_ref().map(|m| m.fit_bounds(b)));
-                }
-                st.search_hits.set(Vec::new());
-                st.search_msg.set(String::new());
-            };
-            view! {
-                <form class="search" on:submit=move |e| {
-                    e.prevent_default();
-                    // Closes the phone's keyboard so the map gets the whole screen back.
-                    if let Some(el) = document().active_element().and_then(|el| el.dyn_into::<web_sys::HtmlElement>().ok()) {
-                        let _ = el.blur();
-                    }
-                    spawn_local(search_place(st, go));
-                }>
-                    <input type="search" class="search-input" placeholder="Sök plats, t.ex. Hönö"
-                        aria-label="Sök plats"
-                        prop:value=move || st.search_text.get()
-                        on:input=move |e| st.search_text.set(event_target_value(&e)) />
-                    <button type="submit" class="search-button">"Sök"</button>
-                    {move || (!st.search_msg.get().is_empty() || !st.search_hits.get().is_empty()).then(|| view! {
-                        <div class="search-results">
-                            <p class="search-msg">{move || st.search_msg.get()}</p>
-                            {move || st.search_hits.get().into_iter().map(|p| {
-                                let name = p.short_name();
-                                view! { <button type="button" class="search-hit" on:click=move |_| go(&p)>{name}</button> }
-                            }).collect_view()}
-                        </div>
-                    })}
-                </form>
-            }
-        }
+        {search::view(map, pois, site_url(""))}
 
         <div class="pick pick-left">
             {move || st.compare.get().then(|| view! { <span class="pick-label">"Vänster"</span> })}

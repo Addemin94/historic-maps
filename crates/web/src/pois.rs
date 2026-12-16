@@ -215,9 +215,27 @@ const NO_CLUSTER_ZOOM: f64 = 16.0;
 /// Tapping a numbered circle zooms in this much (up to `NO_CLUSTER_ZOOM`).
 const CLUSTER_ZOOM_STEP: f64 = 2.0;
 
+/// A pin or numbered circle; only those near the view are on the map (see `cull`).
+struct Placed {
+    marker: Marker,
+    el: web_sys::Element,
+    /// What it is, for screen readers (MapLibre labels every marker "Map marker" when added).
+    label: String,
+    lon: f64,
+    lat: f64,
+    on_map: bool,
+    /// The click handler (dropped with the marker).
+    _click: Closure<dyn FnMut(web_sys::Event)>,
+}
+
+/// Markers are kept on the map this far beyond each edge of the view (fraction of its size),
+/// so a pin is there before it comes into sight; MapLibre moves every marker on the map on
+/// every frame, so keeping the others off saves most of that work.
+const CULL_MARGIN: f64 = 0.5;
+
 thread_local! {
-    /// The markers on the map and their click handlers (dropped with them).
-    static MARKERS: RefCell<Vec<(Marker, Closure<dyn FnMut(web_sys::Event)>)>> = Default::default();
+    /// All markers, in drawing order.
+    static MARKERS: RefCell<Vec<Placed>> = Default::default();
     /// When a pin was last tapped (ms), so the map's own click handler can ignore it.
     static TAPPED_AT: std::cell::Cell<f64> = const { std::cell::Cell::new(f64::NEG_INFINITY) };
     /// The open card, for `handled_click` (set by `Pois::new`).
@@ -242,6 +260,36 @@ pub fn handled_click(ev: &wasm_bindgen::JsValue) -> bool {
 /// A handle of its own on the same map (the extern type has no `Clone`).
 fn own(map: &Map) -> Map {
     map.unchecked_ref::<wasm_bindgen::JsValue>().clone().unchecked_into()
+}
+
+/// Puts the markers near the view on the map and takes the others off, keeping their order.
+fn cull(map: &Map) {
+    let b = map.get_bounds();
+    let (w, s, e, n) = (b.west(), b.south(), b.east(), b.north());
+    let (dx, dy) = ((e - w) * CULL_MARGIN, (n - s) * CULL_MARGIN);
+    MARKERS.with(|ms| {
+        let mut ms = ms.borrow_mut();
+        for i in 0..ms.len() {
+            let p = &ms[i];
+            let near = p.lon > w - dx && p.lon < e + dx && p.lat > s - dy && p.lat < n + dy;
+            if near == p.on_map {
+                continue;
+            }
+            if near {
+                p.marker.add_to(map);
+                let _ = p.el.set_attribute("aria-label", &p.label);
+                // Before the next marker on the map, as if they had all been added in order.
+                if let Some(next) = ms[i + 1..].iter().find(|q| q.on_map)
+                    && let Some(parent) = next.el.parent_node()
+                {
+                    let _ = parent.insert_before(&p.el, Some(&next.el));
+                }
+            } else {
+                p.marker.remove();
+            }
+            ms[i].on_map = near;
+        }
+    });
 }
 
 /// Web Mercator position in CSS px at `zoom` (512 px tiles, as MapLibre).
@@ -315,6 +363,13 @@ impl Pois {
         });
     }
 
+    /// Opens the card of the pin titled `title` (chosen in the place search); false if there
+    /// is no such pin.
+    pub fn open_titled(self, title: &str) -> bool {
+        let card = self.list.with_untracked(|l| l.iter().find(|p| p.title == title).map(Poi::card));
+        card.map(|c| self.open.set(Some(c))).is_some()
+    }
+
     /// Keeps the pins on `map` up to date with the list, the settings and the zoom.
     pub fn attach(self, map: &Map) {
         crate::fornsok::attach_main(map);
@@ -329,6 +384,10 @@ impl Pois {
         let on_zoom = Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(move |_| self.zoom_step.set(step(&m)));
         map.on("zoomend", on_zoom.as_ref().unchecked_ref());
         on_zoom.forget();
+        let m = own(map);
+        let on_move = Closure::<dyn FnMut(wasm_bindgen::JsValue)>::new(move |_| cull(&m));
+        map.on("move", on_move.as_ref().unchecked_ref());
+        on_move.forget();
         let map = own(map);
         Effect::new(move |_| {
             let zoom = self.zoom_step.get() as f64 / 2.0;
@@ -343,8 +402,8 @@ impl Pois {
     /// Replaces the markers on the map.
     fn show(self, map: &Map, pois: &[&Poi], zoom: f64) {
         MARKERS.with(|ms| {
-            for (m, _) in ms.borrow_mut().drain(..) {
-                m.remove();
+            for p in ms.borrow_mut().drain(..) {
+                p.marker.remove();
             }
         });
         let Some(doc) = web_sys::window().and_then(|w| w.document()) else { return };
@@ -398,12 +457,10 @@ impl Pois {
             let _ = js_sys::Reflect::set(&opts, &"element".into(), &el);
             let marker = Marker::new(&opts);
             marker.set_lng_lat(&js(&[lon, lat]));
-            marker.add_to(map);
-            // MapLibre labels every marker "Map marker"; say what it is instead.
-            let _ = el.set_attribute("aria-label", &label);
-            markers.push((marker, click));
+            markers.push(Placed { marker, el, label, lon, lat, on_map: false, _click: click });
         }
         MARKERS.with(|ms| *ms.borrow_mut() = markers);
+        cull(map);
     }
 
     fn toggle(self, c: Category, on: bool) {

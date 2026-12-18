@@ -154,8 +154,8 @@
       "id": "polsan-minor",
       "category": "berattelser",
       "title": "Minorna vid Stora Pölsan",
-      "lon": 11.446136,
-      "lat": 57.79179,
+      "lon": 11.5245,
+      "lat": 57.7755,
       "year": "1943–1944",
       "text": "Under andra världskriget låg det minor i havet här ute. I april 1943 försvann den svenska ubåten Ulven under en övning. Fiskebåten Normy från Hälsö hittade den efter tre veckor. Ubåten hade gått på en mina, och alla 33 ombord omkom.\n\nI juli 1944 exploderade ångaren Mode vid Stora Pölsans fyr och sjönk på fem minuter. Tre man omkom, men 18 räddades. Samma höst gick också den tyska ångaren Westfalen på en mina strax söder om här.",
       "sources": [
@@ -167,7 +167,8 @@
           "name": "Riksantikvarieämbetet",
           "url": "https://app.raa.se/open/fornsok/lamning/16df050e-c66f-4dd4-ba45-d3774d775356"
         }
-      ]
+      ],
+      "approx": true
     },
     {
       "id": "ubatarna-1945",
@@ -5161,6 +5162,724 @@
           "url": "https://sv.wikipedia.org/wiki/Milsten"
         }
       ]
+    },
+    {
+      "id": "tj-sankt-olofs-valar",
+      "category": "landmarken",
+      "title": "S:t Olofs Valar",
+      "lon": 11.519527,
+      "lat": 58.015607,
+      "year": "Bronsåldern–1950-talet",
+      "text": "På berget söder om Kyrkesund står fyra stora stenkummel. De kallas S:t Olofs Valar och användes som sjömärken ända in på 1950-talet. De var ursprungligen ett gravröse från bronsåldern. Någon gång byggdes sju märken av rösets stenar, men i dag återstår fyra.\n\nNamnet kommer från den norske kungen Olav Haraldsson, senare helgon. En legend berättar att han i början av 1000-talet kappseglade mot sin bror från Kongahälla till Tönsberg. När han kom till berget ska det ha rämnat, så att han kunde segla genom det smala sund som nu är Kyrkesund. Valarna lät han resa till minne av färden.\n\nBerättelsen är en sägen. Men utsikten över sund, skär och öar är verklig nog.",
+      "sources": [
+        {
+          "name": "Udda Utflykter: S:t Olofs Valar",
+          "url": "https://uddautflykter.se/guide/bohuslan/tjorn/st-olofs-valar"
+        },
+        {
+          "name": "Västsverige: 5 toppar på Tjörn",
+          "url": "https://www.vastsverige.com/tjorn/se-och-gora/5-toppar-pa-tjorn"
+        }
+      ]
+    },
+    {
+      "id": "tj-valla-dos",
+      "category": "landmarken",
+      "title": "Dösen vid Styrdalen",
+      "lon": 11.69468,
+      "lat": 58.03616,
+      "year": "Yngre stenåldern",
+      "text": "Vid Hjältebyvägen väster om Valla kyrka ligger en dös från yngre stenåldern. Fyra bärstenar och en bred taksten bildar en liten kammare som ser ut som en svamp. På takstenen och en av sidostenarna finns små skålgropar.\n\nÅr 1915 grävdes och restaurerades dösen.\n\nRunt omkring ligger flera andra fornlämningar, bland annat två gånggrifter.",
+      "sources": [
+        {
+          "name": "Wikipedia (de): Dolmen von Styrdalen",
+          "url": "https://de.wikipedia.org/wiki/Dolmen_von_Styrdalen"
+        },
+        {
+          "name": "Udda Utflykter: Tjörn",
+          "url": "https://uddautflykter.se/landskap/bohuslan/tjorn"
+        }
+      ]
+    },
+    {
+      "id": "tj-dyron-nordhamn",
+      "category": "berattelser",
+      "title": "Nordhamnen på Dyrön",
+      "lon": 11.601735,
+      "lat": 57.929931,
+      "year": "1902",
+      "text": "Före 1900-talet hade Dyrön ingen riktig hamn. Öborna levde mest på jordbruk och boskap. Fisket tog över mer och mer, och 1885 var ungefär 35 procent av befolkningen fiskare.\n\nDen 2 september 1902 invigde Oscar II Nordhamnen. Det var den första hamnen i Sverige som byggdes med statsunderstöd. Fram till 1960-talet växte fisket, och i början av 1970-talet fanns tolv fiskebåtar med Dyrön som hemmahamn.\n\nI dag är Nordhamnen både gästhamn och småbåtshamn för dem som bor på ön.",
+      "sources": [
+        {
+          "name": "Dyrön: Historia",
+          "url": "https://www.dyron.se/om-dyron/historia"
+        },
+        {
+          "name": "Dyrön: Nordhamnen",
+          "url": "https://www.dyron.se/hamnar/nordhamnen"
+        }
+      ],
+      "photo": {
+        "commons": "File:Dyröns norra hamn.jpg",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Foto: Averater, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Dyr%C3%B6ns_norra_hamn.jpg",
+        "photo_match": "Commons: \"Norra hamnen på Dyrön söder om Tjörn\"; koordinater 57.929635, 11.601782."
+      }
+    },
+    {
+      "id": "tj-bringelbarsholmen",
+      "category": "berattelser",
+      "title": "Trankokeriet på Bringelbärsholmen",
+      "lon": 11.5535,
+      "lat": 57.9505,
+      "year": "1700-talet",
+      "text": "Vid bron till Klädesholmen ligger Bringelbärsholmen. Här låg under 1700-talets sillperiod ett av Bohusläns största trankokerier. Det hade 24 kittlar och var näst störst i landskapet. Sillen kokades till tran, som bland annat användes till belysning, färg och tvål och exporterades runt Östersjön.\n\nFöreståndaren hette Lars Billström. Han tjänade bra på verket och bodde i ett stort hus i närheten. Hans son Lars donerade senare pengar till den folkhögskola som bär familjens namn. Man kan säga att Billströmska folkhögskolan började här.\n\nSillperioden slutade 1808 och verket lades ner 1810. Kvar finns en inskription i berget från den 13 augusti 1800, då en överståthållare med följe besökte platsen.",
+      "sources": [
+        {
+          "name": "Tjörns kommun: Öar runt Tjörn",
+          "url": "https://www.tjorn.se/kultur-fritid-och-turism/turism-och-sevardheter/oar-runt-tjorn"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-bracke-hembygdsgard",
+      "category": "landmarken",
+      "title": "Bräcke hembygdsgård",
+      "lon": 11.68034,
+      "lat": 58.04088,
+      "year": "1947",
+      "text": "Mitt på Tjörn, vid Hjälteby, ligger Bräcke hembygdsgård. Gården har anor från 1300-talet och har bland annat tillhört Margaretha Huitfeldt. Här bodde senare folkminnesforskaren Olaus Olsson, som samlade in berättelser, ord och föremål från ön.\n\nÅr 1939 bildades Tjörns hembygdsförening. År 1947 köpte den Bräcke, och sedan dess har flera äldre byggnader flyttats hit: en ryggåsstuga, ett enkelhus, en skolsal, en smedja och en handelsbod i den gamla ladugården.\n\nMuseet har också en stor samling textilier från slutet av 1700-talet till mitten av 1900-talet. Här finns vävnader, täcken, klänningar och mansvästar som ofta var fästmögåvor.",
+      "sources": [
+        {
+          "name": "Tjörns Hembygdsförening: Om oss",
+          "url": "https://www.tjornshembygdsforening.se/om-oss"
+        },
+        {
+          "name": "Tjörns Hembygdsförening: Historia & samlingar",
+          "url": "https://www.tjornshembygdsforening.se/historia"
+        },
+        {
+          "name": "Västsverige: Bräcke Hembygdsmuseum",
+          "url": "https://www.vastsverige.com/tjorn/produkter/bracke-hembygdsmuseum"
+        }
+      ]
+    },
+    {
+      "id": "tj-myggenas-gard",
+      "category": "berattelser",
+      "title": "Myggenäs gård",
+      "lon": 11.751527,
+      "lat": 58.048675,
+      "text": "Myggenäs gård ligger i Valla socken, nära Tjörnbron. Gården har varit i samma släkt sedan tidigt 1700-tal och brukas i dag av den nionde generationen. De äldre gårdsbyggnaderna uppfördes mest på 1890-talet och har kvar sin plats från tiden före laga skifte.\n\nGården har länge kombinerat jordbruk med handel och entreprenad. När Thomas Hagberg tog över driften 1988 var gården omkring 30 hektar med avvecklad djurhållning. Sedan dess har arealen fördubblats och man har satsat på köttdjur. Som mest har man haft 150 djur. Driften omfattar också maskinentreprenad, grönyteskötsel och uthyrning av lokaler.\n\nDen nya maskinhallen och de moderna ekonomibyggnaderna är byggda i vår tid, men verksamheten bygger på en lång rad generationers brukande.",
+      "sources": [
+        {
+          "name": "Myggenäs Gård: Om oss",
+          "url": "https://myggenasgard.se/om-oss/"
+        },
+        {
+          "name": "Jordbruksaktuellt: Myggenäs Gård ser möjligheter i allt",
+          "url": "https://www.ja.se/artikel/43429/myggenas-gard-ser--mojligheter-i-allt.html"
+        }
+      ]
+    },
+    {
+      "id": "tj-kladesholmens-kolera",
+      "category": "berattelser",
+      "title": "Koleraepidemin på Klädesholmen",
+      "lon": 11.536,
+      "lat": 57.9458,
+      "year": "1834",
+      "text": "År 1834 slog koleraepidemin hårt mot Klädesholmen. Drygt 15 procent av befolkningen dog. Klädesholmarna hörde då till de fattigaste i hela landet.\n\nDet var inte konstigt. Sillen hade försvunnit från Bohusläns kust i början av 1800-talet. Salterier och trankokerier lämnades att förfalla, och många flyttade. De som blev kvar fick leva med fattigdom, sjukdom och svält.\n\nSenare kom sillen tillbaka och nya fabriker växte fram. Men den svåra tiden 1834 finns kvar i öns historia.",
+      "sources": [
+        {
+          "name": "Salt & Sill: Om Klädesholmen",
+          "url": "https://www.saltosill.se/om-salt-sill/om-kladesholmen"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-trangrumsstriden",
+      "category": "berattelser",
+      "title": "Trangrumsstriden – Sveriges första miljödebatt",
+      "lon": 11.5388,
+      "lat": 57.9457,
+      "year": "1780-talet",
+      "text": "På 1780-talet hade sillfisket i Bohuslän pågått i decennier. För att ta tillvara all sill började man koka tran. Resten, grumset, hälldes till en början rakt ut i havet.\n\nSnart klagade folk över stank och oro för att bottnarna förstördes och att sillen försvann. Det blev en debatt med heta känslor. Den brukar kallas Sveriges första miljödebatt.\n\nTill slut tvingades trankokerierna bygga särskilda dammar där resterna samlades upp.",
+      "sources": [
+        {
+          "name": "Wikipedia: Sillsalteri",
+          "url": "https://sv.wikipedia.org/wiki/Sillsalteri"
+        },
+        {
+          "name": "Turist: Klädesholmen – 500 år av sillhistoria",
+          "url": "https://www.turist.se/sillon"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-bild-kladesholmen-1862",
+      "category": "bilder",
+      "title": "Klädesholmen 1862",
+      "lon": 11.5399,
+      "lat": 57.9442,
+      "year": "1862",
+      "text": "År 1862 fotograferade Carl Curman båthusen och bryggorna vid fiskeläget på Klädesholmen.\n\nFemton år senare, 1877, kom storsillen tillbaka till kusten. Nya salterier och beredningsindustrier växte fram, och befolkningen ökade igen efter den fattiga första halvan av 1800-talet.\n\nKlädesholmen nämndes som \"ett gammalt fiskeläge\" redan 1594. Hur länge människor hade bott där vet ingen säkert.",
+      "sources": [
+        {
+          "name": "Wikimedia Commons: Kladesholmen-1862",
+          "url": "https://commons.wikimedia.org/wiki/File:Kladesholmen-1862.jpg"
+        },
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        }
+      ],
+      "photo": {
+        "commons": "File:Kladesholmen-1862.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Carl Curman, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Kladesholmen-1862.jpg",
+        "photo_match": "Commons: \"Båthus och bryggor vid fiskeläget på Klädesholmen\", foto av Carl Curman 1862."
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-bild-kyrkesund-1960",
+      "category": "bilder",
+      "title": "Kyrkesund på 1960-talet",
+      "lon": 11.5178,
+      "lat": 58.0148,
+      "year": "Mitten av 1960-talet",
+      "text": "Kyrkesund ligger vid det smala sundet mellan Tjörn och Härön. Under sillperioderna på 1700- och 1800-talen gick det upp och ner för samhället.\n\nÅr 1899 inrättades Kyrkesunds och Björholmens municipalsamhälle. År 1900 bodde 515 personer här. Efter den sista sillperioden 1906 blev annat fiske och fraktsjöfart viktiga näringar.\n\nFotografiet är taget i mitten av 1960-talet av Pål-Nils Nilsson för Riksantikvarieämbetets Kulturmiljöbild. Det visar parkerade bilar i Kyrkesund, en tid när bilen hade blivit en del av vardagen.",
+      "sources": [
+        {
+          "name": "Wikimedia Commons: Bohuslän, Kyrkesund (KMB)",
+          "url": "https://commons.wikimedia.org/wiki/File:Bohusl%C3%A4n_-_KMB_-_16000300031420.jpg"
+        },
+        {
+          "name": "Wikipedia: Kyrkesund",
+          "url": "https://sv.wikipedia.org/wiki/Kyrkesund"
+        }
+      ],
+      "photo": {
+        "commons": "File:Bohuslän - KMB - 16000300031420.jpg",
+        "licence": "pdmark",
+        "credit": "Foto: Pål-Nils Nilsson, Riksantikvarieämbetet",
+        "url": "https://commons.wikimedia.org/wiki/File:Bohusl%C3%A4n_-_KMB_-_16000300031420.jpg",
+        "photo_match": "RAÄ Kulturmiljöbild: \"Kyrkesund. Parkerade bilar. Bilden troligen från mitten av 1960-talet\"."
+      },
+      "approx": true
+    },
+    {
+      "id": "tj-stina-thuvik",
+      "category": "berattelser",
+      "title": "Fotografen Stina Thuvik",
+      "lon": 11.544,
+      "lat": 57.987,
+      "year": "1940–1981",
+      "text": "Stina Thuvik (1916–2002) var fotograf i Skärhamn. År 1940 öppnade hon ateljé och butik i föräldrahemmet på Hamngatan 1 i \"Tyviga\". Hon hade lärt sig fotografi i Göteborg. När amatörfotografen C.H. Johansson dog lämnade han många av sina bilder, filmer och sin upphovsrätt till hennes arkiv.\n\nInnan hon fick körkort cyklade hon runt på Tjörn och tog bilder som hon gjorde till vykort. Hon fotograferade människor, båtar, fester, föreningar och företag. Hennes bilder skildrar hur ön förändrades mellan 1930- och 1980-talen.\n\nHon gick i pension 1981 och sålde då verksamheten. Delar av hennes bilder finns på Bohusläns museum, Skärhamns sjöfartsmuseum och Bräcke hembygdsmuseum.",
+      "sources": [
+        {
+          "name": "DigitaltMuseum: Skärhamn på Tjörn (Stina Thuvik)",
+          "url": "https://digitaltmuseum.se/011014294378/skarhamn-pa-tjorn"
+        },
+        {
+          "name": "DigitaltMuseum: Skärhamn 1920-tal",
+          "url": "https://digitaltmuseum.se/011014409228/skarhamn-1920-tal"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-islandsfisket",
+      "category": "berattelser",
+      "title": "Tjörnbåtar till Island",
+      "lon": 11.546,
+      "lat": 57.9855,
+      "year": "1920-talet–1960-talet",
+      "text": "När sillen kom till Island på 1920-talet började bohuslänska båtar åka dit. Fisket pågick bara tre månader om året, från juli till september, när sillen var som fetast. Många båtar hade annars fraktfart, men det gav bättre pengar att fiska sill på sommaren.\n\nÅr 1933 bildades Svenska Islandsfiskares förening. År 1947 deltog 46 båtar efter uppehållet under andra världskriget. Fisket skedde mest med drivgarn, och sillen saltades och kryddades redan ombord.\n\nÖverfisket tog slut på sillen. År 1968 kollapsade sillbeståndet, och när Island senare utvidgade sina fiskezoner upphörde islandsfisket helt. Föreningen \"De seglade för Tjörn\" i Skärhamn har samlat bilder och berättelser från dessa resor.",
+      "sources": [
+        {
+          "name": "DigitaltMuseum: På väg mot Island",
+          "url": "https://digitaltmuseum.se/021116269790/pa-vag-mot-island-om-det-bohuslanska-sillfisket-vid-island"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-tjornekalv",
+      "category": "berattelser",
+      "title": "Tjörnekalv – municipalsamhället i skärgården",
+      "lon": 11.575905,
+      "lat": 57.935365,
+      "year": "1500-talet–1959",
+      "text": "Tjörnekalv ligger söder om Rönnäng och består av de två fiskelägena Storekalv och Lillekalv. Här har människor bott sedan slutet av 1500-talet. Under den stora sillperioden omkring 1750–1809 fanns salterier och trankokerier på ön.\n\nÅr 1906 inrättades Tjörnekalvs municipalsamhälle. År 1900 bodde 276 människor här. Municipalsamhället upplöstes 1959, och sedan 1971 ingår ön i Tjörns kommun.\n\nI dag bor bara ett dussintal personer här året runt. Många hus har blivit fritidsbostäder. Färjan från Rönnäng går fortfarande ut till ön.",
+      "sources": [
+        {
+          "name": "Wikipedia: Tjörnekalv",
+          "url": "https://sv.wikipedia.org/wiki/Tj%C3%B6rnekalv"
+        },
+        {
+          "name": "Tjörns kommun: Öar runt Tjörn",
+          "url": "https://www.tjorn.se/kultur-fritid-och-turism/turism-och-sevardheter/oar-runt-tjorn"
+        },
+        {
+          "name": "Västsverige: Rönnäng",
+          "url": "https://www.vastsverige.com/tjorn/produkter/ronnang"
+        }
+      ],
+      "photo": {
+        "commons": "File:Tjörnekalv 01.jpg",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Foto: Averater, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Tj%C3%B6rnekalv_01.jpg",
+        "photo_match": "Commons: \"Tjörnekalv utanför Rönnäng på Tjörn\"; koordinater 57.935365, 11.575905."
+      }
+    },
+    {
+      "id": "tj-basterod-hallristningar",
+      "category": "landmarken",
+      "title": "Hällristningarna i Basteröd",
+      "lon": 11.561257,
+      "lat": 58.036155,
+      "year": "Bronsåldern",
+      "text": "Basteröd i Klövedal är södra Bohusläns rikaste hällristningsområde. Hällen omnämndes redan 1882 och innehåller drygt 70 figurristningar, daterade till bronsåldern 1800–500 f.Kr.\n\nEtt femtontal skepp seglar mot sydost. Det största skeppet är 157 centimeter långt och därmed Tjörns längsta hällristningsskepp. Två av skeppen har bågformade figurer som tolkats som lurblåsare.\n\nFigurerna är inhuggna med ovanligt kraftiga linjer. Runt hällen finns också skålgropar, de runda fördjupningar som ofta kallas älvkvarnar.",
+      "sources": [
+        {
+          "name": "Wikipedia: Basteröds hällristningar",
+          "url": "https://sv.wikipedia.org/wiki/Baster%C3%B6ds_h%C3%A4llristningar"
+        },
+        {
+          "name": "Udda Utflykter: Tjörn",
+          "url": "https://uddautflykter.se/landskap/bohuslan/tjorn"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hällristningar i Basteröd 1.JPG",
+        "licence": "cc-by-sa-3.0",
+        "credit": "Foto: Carl-Magnus Helgegren, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:H%C3%A4llristningar_i_Baster%C3%B6d_1.JPG",
+        "photo_match": "Commons: \"Petroglyph in Basteröd ... showing a total of 15 ships sailing southeast ... 157 cm\"; koordinater 58.036155, 11.561257."
+      }
+    },
+    {
+      "id": "tj-vetteberget",
+      "category": "landmarken",
+      "title": "Vetteberget",
+      "lon": 11.607572,
+      "lat": 57.959706,
+      "text": "Vetteberget är Tjörns högsta berg. Från toppen ser man långt ut över havet, och en klar dag kan man se ända till Danmark och Skagen.\n\nBerget ligger nära Skärhamn och är ett populärt utflyktsmål. Utsikten över klippor, skär och fjärdar är belöningen efter stigningen.",
+      "sources": [
+        {
+          "name": "Västsverige: 5 toppar på Tjörn",
+          "url": "https://www.vastsverige.com/tjorn/se-och-gora/5-toppar-pa-tjorn"
+        }
+      ]
+    },
+    {
+      "id": "tj-solklinten",
+      "category": "landmarken",
+      "title": "Solklinten på Mjörn",
+      "lon": 11.668664,
+      "lat": 58.065925,
+      "text": "Solklinten är Mjörns högsta punkt, 107 meter över havet. Härifrån ser man över ön, Stigfjorden och Askeröfjorden.\n\nOmrådet kring Solklinten och Sundsby har botaniskt intressant lövskog. På Mjörn finns också en skalbank.\n\nMjörn var tidigare en egen ö, men sedan vägarna byggdes uppfattas den ibland som en halvö. Här ligger också Sundsby säteri, som en gång var Margareta Huitfeldts hem.",
+      "sources": [
+        {
+          "name": "Wikipedia: Mjörn (ö)",
+          "url": "https://sv.wikipedia.org/wiki/Mj%C3%B6rn_(%C3%B6)"
+        },
+        {
+          "name": "Wikipedia: Tjörn",
+          "url": "https://sv.wikipedia.org/wiki/Tj%C3%B6rn"
+        }
+      ]
+    },
+    {
+      "id": "tj-springareeken",
+      "category": "landmarken",
+      "title": "Springareeken vid Sundsby",
+      "lon": 11.69,
+      "lat": 58.0708,
+      "year": "900 år",
+      "text": "Nära Sundsby står Springareeken, en ek som tros vara omkring 900 år gammal. Den tros därför vara en av världens äldsta ekar.\n\nEken står längs vandringsleden några hundra meter från säteriet. Runt Sundsby finns rika bestånd av mycket gamla ekar och annan lövskog.",
+      "sources": [
+        {
+          "name": "Wikipedia: Sundsby",
+          "url": "https://sv.wikipedia.org/wiki/Sundsby"
+        }
+      ],
+      "approx": true
+    },
+    {
+      "id": "tj-bild-kladesholmens-hamn",
+      "category": "bilder",
+      "title": "Den gamla hamnen på Klädesholmen",
+      "lon": 11.539,
+      "lat": 57.945,
+      "text": "Det gamla vykortet visar hamnen öster om den lilla bron på Klädesholmen. Bilden är odaterad. Den visar sjöbodar och båtar tätt intill vattnet.\n\nKlädesholmen var länge en naturlig hamn i lä för västvindarna. Under sillperioderna fylldes sundet av fartyg som hämtade salt sill och tran.\n\nI dag går en bro från Bleket till ön.",
+      "sources": [
+        {
+          "name": "Wikimedia Commons: Hamnen",
+          "url": "https://commons.wikimedia.org/wiki/File:Hamnen.PNG"
+        },
+        {
+          "name": "Wikipedia: Klädesholmen",
+          "url": "https://sv.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        },
+        {
+          "name": "Tjörns kommun: Öar runt Tjörn",
+          "url": "https://www.tjorn.se/kultur-fritid-och-turism/turism-och-sevardheter/oar-runt-tjorn"
+        },
+        {
+          "name": "Wikipedia (no): Klädesholmen",
+          "url": "https://no.wikipedia.org/wiki/Kl%C3%A4desholmen"
+        }
+      ],
+      "photo": {
+        "commons": "File:Hamnen.PNG",
+        "licence": "pdmark",
+        "credit": "Vykort, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:Hamnen.PNG",
+        "photo_match": "Commons: \"An old photo over the harbour east of the small bridge of Klädesholmen, Sweden\" – gammalt vykort."
+      },
+      "approx": true
+    },
+    {
+      "id": "ock-havmanden",
+      "category": "berattelser",
+      "title": "Havmanden – myteriet och vraket",
+      "lon": 11.66416,
+      "lat": 57.66445,
+      "approx": true,
+      "year": "1683",
+      "text": "Fartyget Havmanden var danskt och på väg till Västindien när besättningen gjorde myteri i november 1682. De som inte ville vara med sattes iland på Azorerna, och myteristerna försökte segla fartyget till Irland för att sälja det och lasten. Navigationen gick dåligt, och efter flera turer strandade Havmanden den 30 mars 1683 vid Risö.\n\nI juli 1683 avrättades myteristerna i Köpenhamn inför tusentals åskådare. I Sverige hann man bärga lasten och hugga upp fartyget. Vraket ligger fortfarande på några meters djup, nu täckt av en duk som ska skydda det. Olika källor beskriver läget vid Risö något olika.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-groto-ringarna",
+      "category": "berattelser",
+      "title": "Grötö-ringarna",
+      "lon": 11.68057,
+      "lat": 57.69408,
+      "approx": true,
+      "year": "1936",
+      "text": "Sommaren 1936 planerade Ernst Nelsson tomten vid gården Dalen på Grötö när han hittade åtta metallringar under en stor sten. Ringarna låg tillsammans och väger omkring 140 gram var, tillräckligt stora att bära på handleden.\n\nAnalyser visade att de består av ungefär 70 procent koppar, 20 procent bly och 5 procent zink. De är troligen tillverkade i Ostbaltikum. Kanske var de bytesvara eller betalning, kanske offrade en sjöfarare dem efter en storm. Ringarna finns i Göteborgs stadsmuseums magasin.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ]
+    },
+    {
+      "id": "ock-kalvsund-salteri",
+      "category": "landmarken",
+      "title": "Sillsalteriet på Kalvsund",
+      "lon": 11.681,
+      "lat": 57.7088,
+      "approx": true,
+      "year": "1700-talet",
+      "text": "Det gulmålade salteriet på Kalvsund är en av de få stora träbyggnaderna från sillens tid som finns kvar i länet. Redan under 1600-talets sillperiod byggdes ett sillsalteri på ön, och under 1700-talets stora sillfiske uppfördes fler salterier och trankokerier.\n\nByggnaden var i drift under den sista stora sillperioden och kan ha rests redan på 1700-talet. Kalvsund blev då en viktig hamn och handelsplats, med krog och senare gästgiveri. Salteriet ligger kvar i den täta bebyggelsen ovanför hamnen.",
+      "sources": [
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        },
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-ockero-varv",
+      "category": "berattelser",
+      "title": "Ö-varvet på Öckerö",
+      "lon": 11.66162,
+      "lat": 57.70708,
+      "year": "1916",
+      "text": "År 1916 startade Ernst Backman Ö-varvet på Öckerö som reparationsvarv för fiskebåtar. År 1945 tog sönerna Gösta och Hugo över, och 1966 gick det vidare till Göstas son Rune.\n\nÅr 1990 övertogs varvet av Runes söner Peder, Örjan och Jonas. I slutet av 1990-talet anlades ett filialvarv på Hönö, och verksamheten har vuxit till koncernen Öckeröborgen med flera varv och verkstäder. Än i dag lagas och byggs båtar vid Öckerö.",
+      "sources": [
+        {
+          "name": "Wikipedia: Öckeröborgen",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6borgen"
+        },
+        {
+          "name": "Wikipedia: Öckerö kommun",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6_kommun"
+        }
+      ]
+    },
+    {
+      "id": "ock-omal",
+      "category": "berattelser",
+      "title": "Ömålet – dialekten på öarna",
+      "lon": 11.646,
+      "lat": 57.7155,
+      "approx": true,
+      "text": "Invånarna på Öckeröarna talar, eller talade, ömål – en dialekt som också kallas öbo. Den har drag av göteborgska men också ord och uttal från engelskan.\n\nEtt kännbart drag är att t blir d: man säger båd i stället för båt. I bestämd form plural lägger man till -a, så barnen blir barna.",
+      "sources": [
+        {
+          "name": "Wikipedia: Ömål (svensk dialekt)",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96m%C3%A5l_(svensk_dialekt)"
+        }
+      ]
+    },
+    {
+      "id": "ock-soo-tomtningar",
+      "category": "landmarken",
+      "title": "Tomtningarna på Söö",
+      "lon": 11.66022,
+      "lat": 57.67418,
+      "approx": true,
+      "year": "1200-talet",
+      "text": "På Söö strax norr om Fotö finns mängder av tomtningar – låga stenvallar efter enkla fiskeboningar. Arkeologer undersökte 18 av dem och hittade förvånansvärt lite: flinta, några brända djurben, järnskrot och ett knivblad.\n\nAvsaknaden av fynd ledde till en ny tanke. Kanske var groparna inte bostäder utan kar där fiskarna rötte sill och framställde tran och sillolja, med presenning som tätning. Längre västerut på Söö ligger några tomtningar som i stället använts som boplats. Där har man funnit svartgods från 1000–1100-talet, engelska mynt från mitten av 1200-talet och en trefotsgryta av rödgods.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ]
+    },
+    {
+      "id": "ock-gastarna-roro",
+      "category": "berattelser",
+      "title": "Gastarna på Rörö",
+      "kind": "sägen",
+      "lon": 11.6205,
+      "lat": 57.776,
+      "approx": true,
+      "text": "På Rörö berättades det om två gastar som var ovänner i livet och därför rösades på varsitt håll. Varje natt möttes de under Hunnekullen och slogs så att benen skramlade. Stigen de gick på kallas än i dag för gastevägen.\n\nTill slut flyttade man den ene från Lilla Apelvik till en holme utanför. Då blev det tyst, för enligt tron kan gastar inte gå över vatten utan hjälp av människor. Rösen finns kvar, och det sades att benen blev synliga igen hur man än försökte gömma dem.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-guldringen-roro",
+      "category": "berattelser",
+      "title": "Guldringen i Apelvik",
+      "lon": 11.6175,
+      "lat": 57.779,
+      "approx": true,
+      "year": "1921",
+      "text": "Den 7 april 1921 grävde fiskaren Anders Olsson i sin trädgård i Apelvik på Rörö. På ungefär en meters djup hittade han en liten örring av guld, med en infattning där en sten en gång suttit.\n\nHan skickade ringen till Göteborgs museum och fick tio kronor för fyndet.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-apelsinvraket",
+      "category": "berattelser",
+      "title": "Apelsinvraket utanför Rörö",
+      "lon": 11.6498,
+      "lat": 57.7502,
+      "approx": true,
+      "year": "1850",
+      "text": "Den 26 augusti 1850 strandade ett skepp i orkanartad storm utanför Rörö. Lasten var apelsiner, och fartyget sjönk på 18 meters djup. Vraket har aldrig återfunnits, förmodligen slogs det sönder direkt.\n\nApelsinerna drev enligt historien iland i Olas vik på Knippla.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-salarna-ropar",
+      "category": "berattelser",
+      "title": "Sälarna ropar",
+      "kind": "sägen",
+      "lon": 11.65,
+      "lat": 57.755,
+      "approx": true,
+      "year": "1906",
+      "text": "Axel Karlsson, född 1874 på Knippla, berättade om en natt 1906 då han och några andra låg ute på fjorden i stiltje och dålig sikt. De drev mot Lilla Rossen norr om Rörö, där hundrafemtio sälar låg och bölade.\n\nI skärgården sades det att när sälarna ropar ska man vänta oväder. Mycket riktigt kom en rasande sydostlig storm, och männen fick dra upp båten på ett skär och välta den över sig. I tolv timmar låg de där, medan man hemma redan ansåg dem förlorade.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-buro-stenar",
+      "category": "berattelser",
+      "title": "Stenen som vänder sig",
+      "kind": "sägen",
+      "lon": 11.6366,
+      "lat": 57.7432,
+      "approx": true,
+      "text": "På Burö huvud finns en sten som enligt sägnen vänder sig varje gång den känner lukten av nybakat bröd. Samma sten är ett känt sjömärke, och många har hittat rätt kurs genom att få se den i dimman.\n\nStrax intill finns en skreva som kallas ormeklämman. De gamla sade att sjöormen krälat upp i den och att det var därför den har sin form. Berättelsen knyts till Hesekiels bok, där ett havsvidunder rör upp vattnet.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-georg",
+      "category": "berattelser",
+      "title": "Briggen Georg på Öckerö huvud",
+      "lon": 11.635,
+      "lat": 57.713,
+      "approx": true,
+      "year": "1895",
+      "text": "Briggen Georg byggdes 1874 i Rostock och var 33 meter lång. Den 25 mars 1895 förliste hon vid Öckerö huvud med en last av salt, på resa från S:t Ybes till Helsingborg.\n\nBesättningen räddades, men fartyget blev vrak. Orsaken var att man förväxlat Vinga fyr med fyrskeppet vid Läsö Trindel. Skeppsdagboken finns bevarad, och vraket är registrerat som marint fornminne.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-yxan-hjalvik",
+      "category": "berattelser",
+      "title": "Skafthålsyxan från Hjälvik",
+      "lon": 11.63282,
+      "lat": 57.71999,
+      "approx": true,
+      "year": "Stenåldern",
+      "text": "I Hjälvik på Öckerö hittades en yxa med skafthål. Formen är ovanlig och därför svår att datera. Liknande yxor finns redan före mitten av yngre stenåldern, för omkring 4 500 år sedan, men storleken och hålets placering talar för att just den här är ungefär 3 500 år gammal.\n\nYxan har förmodligen använts som arbetsredskap. Liknande yxor hittas oftast som lösfynd, ibland i gravar. Den förvaras i Göteborgs stadsmuseums magasin.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-skalkeli-kyrka",
+      "category": "berattelser",
+      "title": "Skalkeli kyrka",
+      "kind": "sägen",
+      "lon": 11.644,
+      "lat": 57.714,
+      "approx": true,
+      "text": "I Skalkeli kyrka på Öckerö fanns det troll, berättade man. En präst som gick in dit kunde inte komma ut förrän han läste Fader vår baklänges.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-farlig-plats",
+      "category": "berattelser",
+      "title": "Den farliga hällen på Fotö",
+      "kind": "sägen",
+      "lon": 11.657,
+      "lat": 57.67,
+      "approx": true,
+      "text": "Mitt på Fotö finns en häll med en sten där det enligt berättelsen var farligt att gå. Den som gick där kunde få örfilar och bli sjuk. Men om man inte talade om det med detsamma gick det bättre.\n\nKarl Dahlgren, född 1860 på Fotö, berättade att han en gång gick förbi och kände sig kry, men plötsligt fick blod från näsa och mun. Han trodde själv att det lika gärna kunde ha varit en åder som brast.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-stenaldersboplats-bjorko",
+      "category": "berattelser",
+      "title": "Stenåldersboplatsen på Björkö",
+      "lon": 11.679,
+      "lat": 57.735,
+      "approx": true,
+      "year": "Stenåldern",
+      "text": "På Björkö finns flera spår efter stenålderns människor. Vid Sätesfjäll hittade fiskaren Teodor Gillholm dolkar av flinta, och en av dem finns i Göteborgs stadsmuseums magasin.\n\nBoplatserna användes troligen bara tillfälligt, som läger, fångststation eller verkstad. De som kom hit kan ha paddlat ut för att fiska, jaga säl och sjöfågel. Av trä, horn och ben finns nästan inget kvar i jorden, bara flintskärvor och någon eldstad.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-sjorovarna-bjorko",
+      "category": "berattelser",
+      "title": "Rövarna på Björkö Huvud",
+      "kind": "sägen",
+      "lon": 11.675,
+      "lat": 57.73,
+      "approx": true,
+      "text": "Enligt sägnen bodde en gumma och hennes flicka ute på Huvet på Björkö. Dit kom 200 rövare från Hisingen. Gumman gömde flickan, satte fram mat åt rövarna och skickade sedan i väg flickan efter folk.\n\nNär hjälpen kom blev det strid, och rövarna slogs ihjäl. Runt om på ön reste man rösen över dem. Många rösen på Öckeröarna tros annars vara gravar från bronsåldern.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        }
+      ]
+    },
+    {
+      "id": "ock-doingerosen",
+      "category": "berattelser",
+      "title": "Döingerösen",
+      "lon": 11.6112,
+      "lat": 57.7588,
+      "approx": true,
+      "text": "Döingerös är stenhögar som rests över ilandflutna döda. Den som hittade ett lik var skyldig att skyla det med stenar, men eftersom man inte visste om personen var kristen begravdes kroppen inte i vigd jord.\n\nNär man senare gick förbi ett sådant röse kastade man en sten eller gren och sade att den skulle ligga på den dödes ben till domedagen. Seden levde kvar ända in på 1900-talet, för att slippa hemsökas av den dödes osalige ande.",
+      "sources": [
+        {
+          "name": "Öckerö kommun, Bohusläns museum m.fl.: Gastar, guld och sjunkna skepp (2004)",
+          "url": "https://web.archive.org/web/20160305014813/http://www.ockero.se/download/18.3019e2b013b337fdadf18fc/1402409961026/Guld%26Gastar.pdf"
+        },
+        {
+          "name": "Öckerö kommun: Kulturmiljöprogram 2012 (pdf)",
+          "url": "https://media.fastighetsbyran.se/Fil/8714213"
+        }
+      ]
+    },
+    {
+      "id": "ock-bild-ockero-hamn",
+      "category": "bilder",
+      "title": "Småbåtshamnen på Öckerö 1977",
+      "lon": 11.662,
+      "lat": 57.706,
+      "approx": true,
+      "year": "1977",
+      "text": "1977 fotograferade Riksantikvarieämbetet småbåtshamnen på Öckerö från luften. Bilden visar bryggor, båtar och den täta bebyggelsen intill vattnet.\n\nÖckerö är kommunens centralort, med både fiskehamn och gästhamn. Fotot är taget av Pål-Nils Nilsson.",
+      "sources": [
+        {
+          "name": "Wikimedia Commons: Öckerö – KMB – 16001000011359",
+          "url": "https://commons.wikimedia.org/wiki/File:%C3%96cker%C3%B6_-_KMB_-_16001000011359.jpg"
+        },
+        {
+          "name": "Wikipedia: Öckerö (ö)",
+          "url": "https://sv.wikipedia.org/wiki/%C3%96cker%C3%B6_(%C3%B6)"
+        }
+      ],
+      "photo": {
+        "commons": "File:Öckerö - KMB - 16001000011359.jpg",
+        "licence": "cc-by-2.5",
+        "credit": "Foto: Pål-Nils Nilsson, Riksantikvarieämbetet, Wikimedia Commons",
+        "url": "https://commons.wikimedia.org/wiki/File:%C3%96cker%C3%B6_-_KMB_-_16001000011359.jpg",
+        "photo_match": "RAÄ:s beskrivning: \"Småbåtshamn. Motiv: Öckerö. Nyckelord: Flygbilder. Kategori: Hamnmiljöer\", daterad 1977."
+      }
     }
   ]
 }

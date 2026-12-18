@@ -1,0 +1,113 @@
+{
+  "maps": [
+    {
+      "attribution": "Flygbilder 1929–35 © Lantmäteriet",
+      "bounds": [
+        11.137775716269315,
+        57.494405152594275,
+        12.520643689358902,
+        58.698359828615075
+      ],
+      "key": "s:vg-1935",
+      "label": "Flygfoto 1929–35",
+      "maxzoom": 15,
+      "minzoom": 0,
+      "photo_index": "maps/vg-1935/photo-index.json",
+      "tiles": "maps/vg-1935/{z}/{x}/{y}.webp",
+      "upscale": {
+        "maxzoom": 17,
+        "model": "models/sr.srw"
+      }
+    },
+    {
+      "attribution": "Ekonomisk karta 1932–38 © Lantmäteriet (Historiska kartor)",
+      "bounds": [
+        11.129150390625,
+        57.49811739828476,
+        12.48046875,
+        58.71118914963662
+      ],
+      "key": "s:ekokarta-1935",
+      "kind": "map",
+      "label": "Karta 1932–38",
+      "maxzoom": 16,
+      "minzoom": 8,
+      "tiles": "maps/ekokarta-1935/{z}/{x}/{y}.webp"
+    },
+    {
+      "attribution": "Historiska ortofoton 1956–64 © Lantmäteriet, CC BY 4.0",
+      "bounds": [
+        10.5,
+        55.0,
+        24.5,
+        69.5
+      ],
+      "key": "ortho60",
+      "label": "Flygfoto 1956–64",
+      "maxzoom": 17,
+      "minzoom": 8,
+      "tile_size": 512,
+      "tiles": "https://historic-maps-ortho.historic-maps.workers.dev/60/{z}/{x}/{y}.jpg"
+    },
+    {
+      "attribution": "Historiska ortofoton 1971–76 © Lantmäteriet, CC BY 4.0",
+      "bounds": [
+        10.5,
+        55.0,
+        24.5,
+        69.5
+      ],
+      "key": "ortho75",
+      "label": "Flygfoto 1971–76",
+      "maxzoom": 17,
+      "minzoom": 8,
+      "tile_size": 512,
+      "tiles": "https://historic-maps-ortho.historic-maps.workers.dev/75/{z}/{x}/{y}.jpg"
+    },
+    {
+      "attribution": "Historiska ortofoton 1995 © Lantmäteriet, CC BY 4.0",
+      "bounds": [
+        10.5,
+        55.0,
+        24.5,
+        69.5
+      ],
+      "key": "ortho95",
+      "label": "Flygfoto 1995",
+      "maxzoom": 17,
+      "minzoom": 8,
+      "tile_size": 512,
+      "tiles": "https://historic-maps-ortho.historic-maps.workers.dev/95/{z}/{x}/{y}.jpg"
+    },
+    {
+      "attribution": "Historiska ortofoton 2001 © Lantmäteriet, CC BY 4.0",
+      "bounds": [
+        10.5,
+        55.0,
+        24.5,
+        69.5
+      ],
+      "key": "ortho01",
+      "label": "Flygfoto 2001",
+      "maxzoom": 17,
+      "minzoom": 8,
+      "tile_size": 512,
+      "tiles": "https://historic-maps-ortho.historic-maps.workers.dev/01/{z}/{x}/{y}.jpg"
+    },
+    {
+      "attribution": "Historiska ortofoton 2005 © Lantmäteriet, CC BY 4.0",
+      "bounds": [
+        10.5,
+        55.0,
+        24.5,
+        69.5
+      ],
+      "key": "ortho05",
+      "label": "Flygfoto 2005",
+      "maxzoom": 17,
+      "minzoom": 8,
+      "tile_size": 512,
+      "tiles": "https://historic-maps-ortho.historic-maps.workers.dev/05/{z}/{x}/{y}.jpg"
+    }
+  ]
+}
